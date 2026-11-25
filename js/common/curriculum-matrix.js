@@ -13,7 +13,8 @@ import {
 
 import {
   TIC2_CLASSROOM_TASKS,
-  CYR_CLASSROOM_TASKS
+  CYR_CLASSROOM_TASKS,
+  isGameTask
 } from './tasks.js';
 
 // ──────────────────────────────────────────────────────────────────────
@@ -178,17 +179,17 @@ export function getCurriculumActivities(subjectId = 'cyr', level = '1') {
   });
 
   // C) Tareas offline
-  const tasks = normSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+  const rawTasks = normSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+  const tasks = rawTasks.filter(t => !isGameTask(t));
   tasks.forEach(t => {
-    const isGame = isNaN(t.id) || (t.title && t.title.toLowerCase().startsWith('juego:'));
     activities.push({
       key: `task:${t.id}`,
       id: String(t.id),
       type: 'task',
-      typeLabel: isGame ? 'Juego Aula' : 'Tarea Offline',
+      typeLabel: 'Tarea Offline',
       name: isNaN(t.id) ? t.title : `Tarea ${t.id}: ${t.title}`,
-      icon: isGame ? '🕹️' : '📝',
-      color: isGame ? '#f43f5e' : '#10b981',
+      icon: '📝',
+      color: '#10b981',
       block: t.block
     });
   });

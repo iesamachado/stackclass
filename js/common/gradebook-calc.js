@@ -4,7 +4,9 @@
 //  Juegos de Aula y Tests de Repaso (siempre tomando el último intento)
 // ═══════════════════════════════════════════════════════════════════════
 
-import { TOPICS, GAMES, scoreToGrade } from './utils.js';
+import { TOPICS, GAMES, DEFAULT_GAMES, scoreToGrade } from './utils.js';
+import { isGameTask } from './tasks.js';
+export { isGameTask };
 
 /**
  * Mapeo oficial de tareas de aula a identificadores de juegos.
@@ -196,6 +198,22 @@ export function getCriteriaForTest(topicId, criteriaMapping = {}) {
 }
 
 /**
+ * Resuelve qué criterios están vinculados a un juego dado en la matriz didáctica.
+ */
+export function getCriteriaForGame(gameId, criteriaMapping = {}) {
+  if (!gameId) return [];
+  const normId = normalizeGameId(gameId);
+  const gameKey = `game:${normId}`;
+  if (criteriaMapping && Array.isArray(criteriaMapping[gameKey]) && criteriaMapping[gameKey].length > 0) {
+    return [...criteriaMapping[gameKey]];
+  }
+  if (criteriaMapping && Array.isArray(criteriaMapping[normId]) && criteriaMapping[normId].length > 0) {
+    return [...criteriaMapping[normId]];
+  }
+  return [];
+}
+
+/**
  * Resuelve el identificador de juego asociado a una tarea.
  */
 export function getGameIdForTask(task) {
@@ -244,26 +262,43 @@ export function calculateGradebook({
   // Filtrar miembros activos (no pendientes)
   const activeMembers = members.filter(m => !m.pending);
 
-  // 1. Mapeo bidireccional Tarea/Test <-> Criterios
+  // Catálogo de minijuegos online de la asignatura
+  const subjectGameIds = DEFAULT_GAMES[normSubject] || [];
+  const subjectGames = subjectGameIds.map(gid => {
+    const g = GAMES[gid] || {};
+    return {
+      id: gid,
+      key: `game:${gid}`,
+      name: g.name || gid,
+      title: g.name || gid,
+      icon: g.icon || '🎮',
+      color: g.color || '#4f46e5',
+      type: 'game'
+    };
+  });
+
+  // 1. Mapeo bidireccional Tarea/Test/Juego <-> Criterios
   const taskCriteriaMap = {};
   const testCriteriaMap = {};
+  const gameCriteriaMap = {};
   const criteriaActivitiesMap = {};
 
   // Inicializar mapa de criterios
   criteriaList.forEach(c => {
     criteriaActivitiesMap[c.crit] = {
       tasks: [],
-      tests: []
+      tests: [],
+      games: []
     };
   });
 
-  // Mapear Tareas
+  // Mapear Tareas offline
   tasks.forEach(t => {
     const crits = getCriteriaForTask(t, criteriaMapping);
     taskCriteriaMap[t.id] = crits;
     crits.forEach(cKey => {
       if (!criteriaActivitiesMap[cKey]) {
-        criteriaActivitiesMap[cKey] = { tasks: [], tests: [] };
+        criteriaActivitiesMap[cKey] = { tasks: [], tests: [], games: [] };
       }
       criteriaActivitiesMap[cKey].tasks.push(t);
     });
@@ -275,9 +310,21 @@ export function calculateGradebook({
     testCriteriaMap[top.id] = crits;
     crits.forEach(cKey => {
       if (!criteriaActivitiesMap[cKey]) {
-        criteriaActivitiesMap[cKey] = { tasks: [], tests: [] };
+        criteriaActivitiesMap[cKey] = { tasks: [], tests: [], games: [] };
       }
       criteriaActivitiesMap[cKey].tests.push(top);
+    });
+  });
+
+  // Mapear Minijuegos online
+  subjectGames.forEach(game => {
+    const crits = getCriteriaForGame(game.id, criteriaMapping);
+    gameCriteriaMap[game.id] = crits;
+    crits.forEach(cKey => {
+      if (!criteriaActivitiesMap[cKey]) {
+        criteriaActivitiesMap[cKey] = { tasks: [], tests: [], games: [] };
+      }
+      criteriaActivitiesMap[cKey].games.push(game);
     });
   });
 
@@ -440,7 +487,55 @@ export function calculateGradebook({
       }
     });
 
-    // C) Notas por Criterio (Media de tareas + tests de repaso vinculados que estén evaluados)
+    // C) Notas por Juego Online de la plataforma (mejor puntuación histórica)
+    const gameGrades = {};
+    let gradedGamesCount = 0;
+
+    subjectGames.forEach(game => {
+      const gid = game.id;
+      const matchingPlays = gameResults.filter(r => {
+        const rSid = r.student_id || r.studentId || r.uid;
+        const rGid = normalizeGameId(r.game_id || r.gameId);
+        return aliases.has(rSid) && rGid === gid && !r.forced_fail;
+      });
+
+      if (matchingPlays.length > 0) {
+        const bestScore = Math.max(...matchingPlays.map(p => Number(p.score) || 0));
+        const latestPlay = matchingPlays.reduce((acc, p) => getTimestampMs(p) > getTimestampMs(acc) ? p : acc, matchingPlays[0]);
+        const asg = assignments.find(a => normalizeGameId(a.game_id || a.gameId) === gid);
+        const targetScore = Number(asg?.targetScore || asg?.target_score) || DEFAULT_GAME_TARGET_SCORES[gid] || 100;
+        const val = scoreToGrade(bestScore, targetScore);
+
+        if (val !== null) gradedGamesCount++;
+
+        gameGrades[gid] = {
+          gameId: gid,
+          title: game.name || game.title,
+          icon: game.icon || '🎮',
+          grade: val,
+          bestScore,
+          targetScore,
+          gameScoreInfo: `${bestScore} / ${targetScore} pts`,
+          lastPlayedAt: latestPlay.created_at || latestPlay.timestamp || null,
+          attemptsCount: matchingPlays.length
+        };
+      } else {
+        const targetScore = DEFAULT_GAME_TARGET_SCORES[gid] || 100;
+        gameGrades[gid] = {
+          gameId: gid,
+          title: game.name || game.title,
+          icon: game.icon || '🎮',
+          grade: null,
+          bestScore: null,
+          targetScore,
+          gameScoreInfo: null,
+          lastPlayedAt: null,
+          attemptsCount: 0
+        };
+      }
+    });
+
+    // D) Notas por Criterio (Media de tareas + tests de repaso + juegos vinculados que estén evaluados)
     const criteriaGrades = {};
     let criteriaSum = 0;
     let criteriaCount = 0;
@@ -448,26 +543,68 @@ export function calculateGradebook({
     let criteriaFailed = 0;
 
     criteriaList.forEach(c => {
-      const links = criteriaActivitiesMap[c.crit] || { tasks: [], tests: [] };
+      const links = criteriaActivitiesMap[c.crit] || { tasks: [], tests: [], games: [] };
       const evaluatedGrades = [];
+      const allLinkedActivities = [];
 
-      // Calificaciones de tareas vinculadas
-      links.tasks.forEach(t => {
-        const tg = taskGrades[t.id]?.grade;
-        if (tg !== null && tg !== undefined) {
-          evaluatedGrades.push({ grade: tg, activity: t, type: 'task' });
+      // Calificaciones de tareas offline vinculadas
+      (links.tasks || []).forEach(t => {
+        const tg = taskGrades[t.id];
+        const val = tg?.grade;
+        allLinkedActivities.push({
+          type: 'task',
+          typeLabel: 'Tarea Offline',
+          id: t.id,
+          title: t.title,
+          icon: '📝',
+          grade: val,
+          scoreInfo: val !== null ? `${val.toFixed(1)}/10` : 'Sin calificar',
+          details: tg?.feedback || (val !== null ? 'Calificada con rúbrica' : 'Sin entregar')
+        });
+        if (val !== null && val !== undefined) {
+          evaluatedGrades.push({ grade: val, activity: t, type: 'task' });
         }
       });
 
       // Calificaciones de tests de repaso vinculados (último intento)
-      links.tests.forEach(top => {
-        const tstg = testGrades[top.id]?.grade;
-        if (tstg !== null && tstg !== undefined) {
-          evaluatedGrades.push({ grade: tstg, activity: top, type: 'test' });
+      (links.tests || []).forEach(top => {
+        const tstg = testGrades[top.id];
+        const val = tstg?.grade;
+        allLinkedActivities.push({
+          type: 'test',
+          typeLabel: 'Test Repaso',
+          id: top.id,
+          title: top.title || top.name,
+          icon: '📖',
+          grade: val,
+          scoreInfo: val !== null ? `${val.toFixed(1)}/10` : 'Sin realizar',
+          details: val !== null ? `Último intento: ${tstg.attemptsCount} intento${tstg.attemptsCount > 1 ? 's' : ''}` : 'Sin intentos registrados'
+        });
+        if (val !== null && val !== undefined) {
+          evaluatedGrades.push({ grade: val, activity: top, type: 'test' });
         }
       });
 
-      const totalLinkedCount = links.tasks.length + links.tests.length;
+      // Calificaciones de minijuegos online vinculados (mejor puntuación histórica)
+      (links.games || []).forEach(game => {
+        const gg = gameGrades[game.id];
+        const val = gg?.grade;
+        allLinkedActivities.push({
+          type: 'game',
+          typeLabel: 'Minijuego Online',
+          id: game.id,
+          title: game.name || game.title,
+          icon: game.icon || '🎮',
+          grade: val,
+          scoreInfo: val !== null ? `${val.toFixed(1)}/10 (${gg.gameScoreInfo})` : 'Sin partidas',
+          details: val !== null ? `Mejor puntuación: ${gg.gameScoreInfo} (${gg.attemptsCount} partida${gg.attemptsCount > 1 ? 's' : ''})` : 'Sin partidas registradas'
+        });
+        if (val !== null && val !== undefined) {
+          evaluatedGrades.push({ grade: val, activity: game, type: 'game' });
+        }
+      });
+
+      const totalLinkedCount = (links.tasks?.length || 0) + (links.tests?.length || 0) + (links.games?.length || 0);
 
       if (evaluatedGrades.length > 0) {
         const sum = evaluatedGrades.reduce((acc, v) => acc + v.grade, 0);
@@ -478,7 +615,13 @@ export function calculateGradebook({
           evaluatedActivitiesCount: evaluatedGrades.length,
           totalLinkedActivitiesCount: totalLinkedCount,
           evaluatedTasksCount: evaluatedGrades.filter(e => e.type === 'task').length,
-          evaluatedTestsCount: evaluatedGrades.filter(e => e.type === 'test').length
+          evaluatedTestsCount: evaluatedGrades.filter(e => e.type === 'test').length,
+          evaluatedGamesCount: evaluatedGrades.filter(e => e.type === 'game').length,
+          linkedTasks: links.tasks || [],
+          linkedTests: links.tests || [],
+          linkedGames: links.games || [],
+          evaluatedGrades,
+          allLinkedActivities
         };
 
         criteriaSum += avg;
@@ -491,12 +634,18 @@ export function calculateGradebook({
           evaluatedActivitiesCount: 0,
           totalLinkedActivitiesCount: totalLinkedCount,
           evaluatedTasksCount: 0,
-          evaluatedTestsCount: 0
+          evaluatedTestsCount: 0,
+          evaluatedGamesCount: 0,
+          linkedTasks: links.tasks || [],
+          linkedTests: links.tests || [],
+          linkedGames: links.games || [],
+          evaluatedGrades: [],
+          allLinkedActivities
         };
       }
     });
 
-    // D) Notas por Competencia Específica (Media de criterios evaluados de esa CE)
+    // E) Notas por Competencia Específica (Media de criterios evaluados de esa CE)
     const compGrades = {};
     let ceSum = 0;
     let ceEvaluatedCount = 0;
@@ -530,7 +679,7 @@ export function calculateGradebook({
       }
     });
 
-    // E) Nota Global LOMLOE del Alumno (Media de las Competencias Específicas evaluadas)
+    // F) Nota Global LOMLOE del Alumno (Media de las Competencias Específicas evaluadas)
     let globalGrade = null;
     if (ceEvaluatedCount > 0) {
       globalGrade = Math.round((ceSum / ceEvaluatedCount) * 100) / 100;
@@ -548,6 +697,7 @@ export function calculateGradebook({
       email: m.email || '',
       taskGrades,
       testGrades,
+      gameGrades,
       criteriaGrades,
       compGrades,
       globalGrade,
@@ -632,6 +782,15 @@ export function calculateGradebook({
       icon: '📖',
       isGame: false,
       gameId: null
+    })),
+    ...subjectGames.map(game => ({
+      id: game.id,
+      key: `game:${game.id}`,
+      type: 'game',
+      title: game.name || game.title,
+      icon: game.icon || '🎮',
+      isGame: true,
+      gameId: game.id
     }))
   ];
 
@@ -640,6 +799,7 @@ export function calculateGradebook({
     level,
     tasks,
     reviewTests: actualReviewTests,
+    subjectGames,
     activities,
     criteriaList,
     competencies,

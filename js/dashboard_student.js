@@ -7,7 +7,7 @@ import { getStudentClasses, joinClassByPin, getStudentResults, getClassAssignmen
 import { supabase } from './common/supabase-config.js';
 import { renderHeader, showToast, showLoading, hideLoading } from './common/ui.js';
 import { GAMES, TOPICS, $, $$, escapeHtml, formatDate, getUrlParams } from './common/utils.js';
-import { CLASSROOM_TASKS, OFFLINE_RUBRIC } from './common/tasks.js';
+import { CLASSROOM_TASKS, OFFLINE_RUBRIC, isGameTask } from './common/tasks.js';
 import { getActiveRubric } from './common/rubric.js';
 
 let myClasses = [];
@@ -532,10 +532,12 @@ async function loadOfflineTasks(user) {
       }));
       configs.sort((a,b) => parseInt(a.taskId) - parseInt(b.taskId));
         
+      let tasksAccordionHtml = '';
       configs.forEach(config => {
         const taskIndex = classTasks.findIndex(t => t.id === config.taskId);
         if (taskIndex === -1) return;
         const task = classTasks[taskIndex];
+        if (isGameTask(task)) return;
         
         const displayTitle = config.customTitle || task.title;
         const displayDesc = config.customDescription || task.description;
@@ -595,7 +597,7 @@ async function loadOfflineTasks(user) {
            });
         }
         
-        classHtml += `
+        tasksAccordionHtml += `
           <div class="student-task-accordion" style="border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; background: var(--bg-surface); overflow:hidden;">
             <div class="st-accordion-header" style="display:flex; justify-content:space-between; align-items:center; padding: 15px; cursor:pointer; background:#f8fafc;" data-target="st-content-${task.id}">
               <div style="flex:1;">
@@ -622,8 +624,10 @@ async function loadOfflineTasks(user) {
         `;
       });
       
-      classHtml += `</div></div>`;
-      html += classHtml;
+      if (tasksAccordionHtml) {
+        classHtml += tasksAccordionHtml + `</div></div>`;
+        html += classHtml;
+      }
       
     } catch(e) {
       console.error(e);

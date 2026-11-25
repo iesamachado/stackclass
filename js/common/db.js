@@ -12,7 +12,7 @@
 
 import { supabase } from './supabase-config.js';
 import { LOCAL_TOPICS } from './topics_data.js';
-import { CLASSROOM_TASKS, CLASSROOM_TASKS_BY_SUBJECT, OFFLINE_RUBRIC } from './tasks.js';
+import { CLASSROOM_TASKS, CLASSROOM_TASKS_BY_SUBJECT, OFFLINE_RUBRIC, isGameTask } from './tasks.js';
 export { supabase };
 
 // ══════════════════════════════════════════════════════════════════
@@ -1705,7 +1705,8 @@ export async function getClassroomTasks(subjectId) {
         rubric: d.rubric,
         customRubric: d.rubric,
         maxScore: d.max_score ? parseFloat(d.max_score) : 10,
-        sortOrder: d.sort_order
+        sortOrder: d.sort_order,
+        isGame: isGameTask(d)
       }));
     }
   } catch (err) {
@@ -1721,7 +1722,8 @@ export async function getClassroomTasks(subjectId) {
     rubric: t.customRubric || OFFLINE_RUBRIC,
     customRubric: t.customRubric || OFFLINE_RUBRIC,
     maxScore: (t.customRubric || OFFLINE_RUBRIC).reduce((acc, crit) => acc + Math.max(...crit.levels.map(l => l.points || 0), 0), 0) || 10,
-    sortOrder: idx
+    sortOrder: idx,
+    isGame: isGameTask(t)
   }));
 }
 

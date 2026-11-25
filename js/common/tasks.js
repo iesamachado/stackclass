@@ -17,6 +17,35 @@ export const OFFLINE_RUBRIC = [
 
 import { TASK_1_DEFAULT_RUBRIC } from './rubric.js';
 
+export const TASK_TO_GAME_MAP = {
+  // CyR (1º ESO)
+  '4':  'mecanoclass',
+  '5':  'trivial',
+  '16': 'moon',
+  '17': 'helados',
+  '24': 'arenabots',
+  '25': 'cybersmith',
+  '27': 'appflow',
+  '34': 'asimov',
+  '38': 'rompecodigos',
+  '39': 'netdefender',
+  // TIC2 (2º Bachillerato)
+  'Game_CC':   'cc_trivial',
+  'Game_Cert': 'cert_arcade',
+  'Game_Hex':  'hex_invaders'
+};
+
+export function isGameTask(task) {
+  if (!task) return false;
+  if (task.isGame === true) return true;
+  if (task.gameId || task.game_id) return true;
+  const tid = String(task.id || task.taskId || task.task_id || '').trim();
+  if (TASK_TO_GAME_MAP[tid]) return true;
+  if (tid.toLowerCase().startsWith('game_')) return true;
+  if (task.title && task.title.toLowerCase().startsWith('juego:')) return true;
+  return false;
+}
+
 export const TIC2_CLASSROOM_TASKS = [
   {
     "id": "1",
@@ -45,6 +74,8 @@ export const TIC2_CLASSROOM_TASKS = [
     "title": "Juego: Radio Trivial CC",
     "block": "B",
     "crit": "4.1",
+    "isGame": true,
+    "gameId": "cc_trivial",
     "description": "🎙️ Radio Trivial CC. Estás produciendo el podcast de la radio escolar. Responde al trivial para saber qué música o efectos puedes usar legalmente.\n\n📌 Criterio a evaluar: CE 4.1."
   },
   {
@@ -101,6 +132,8 @@ export const TIC2_CLASSROOM_TASKS = [
     "title": "Juego: Certificado Arcade",
     "block": "C",
     "crit": "2.1",
+    "isGame": true,
+    "gameId": "cert_arcade",
     "description": "🎮 Certificado Arcade. Acompaña a nuestro personaje a sacarse el Certificado Digital en la vida real.\n\n📌 Criterio a evaluar: CE 2.1."
   },
   {
@@ -122,6 +155,8 @@ export const TIC2_CLASSROOM_TASKS = [
     "title": "Juego: Hex Invaders",
     "block": "A",
     "crit": "3.1",
+    "isGame": true,
+    "gameId": "hex_invaders",
     "description": "👾 Hex Invaders. Practica la teoría del color web disparando a los marcianos leyendo su código CSS Hexadecimal.\n\n📌 Criterio a evaluar: CE 3.1."
   },
   {
@@ -227,12 +262,14 @@ Podéis hacer capturas de pantalla desde el móvil y enviároslas a vuestro corr
   },
   {
     id: '4', title: 'Juego: MecanoClass', block: '1', crit: '1.1',
+    isGame: true, gameId: 'mecanoclass',
     description: `🎮 MecanoClass es un entorno virtual para aprender el montaje de hardware y periféricos.
   
 Juega a MecanoClass para familiarizarte con los componentes internos de un ordenador y aprender a conectarlos correctamente en la placa base. Debes superar al menos 3 niveles para que se registre tu puntuación.`
   },
   {
     id: '5', title: 'Juego: CyR Trivial', block: '1', crit: '1.1, 6.1',
+    isGame: true, gameId: 'trivial',
     description: `🎮 **CyR Trivial** es un concurso rápido (estilo Kahoot) para repasar toda la teoría de Computación y Robótica.
 
 De un banco de preguntas aleatorio, te enfrentarás a un desafío de 10 cuestiones con 4 posibles respuestas cada una (¡y con límite de tiempo!). Deberás demostrar tus conocimientos sobre hardware, Scratch, la placa Micro:bit, Internet de las Cosas (IoT), Inteligencia Artificial y ciudadanía digital. ¡Compite por conseguir la puntuación perfecta!`
@@ -392,12 +429,14 @@ Una vez terminada, acuérdate de Publicar la web.
   },
   {
     id: '16', title: 'Juego: MOON', block: '2', crit: '1.3',
+    isGame: true, gameId: 'moon',
     description: `🎮 MOON es un simulador de arquitectura de computadores basado en un juego de mesa.
 
 En este juego aprenderás cómo funciona una CPU por dentro: la Unidad Lógico Aritmética (ALU), la memoria RAM, los registros y las operaciones binarias fundamentales (AND, OR, NOT, INC, DEC). Tu objetivo será ayudar al ordenador del módulo lunar a procesar las instrucciones para alunizar de forma segura.`
   },
   {
     id: '17', title: 'Juego: H3L4D0S', block: '2', crit: '2.1',
+    isGame: true, gameId: 'helados',
     description: `🎮 H3L4D0S es un entorno interactivo de programación mediante bloques (similar a Scratch).
 
 En este juego deberás programar a un robot heladero para que sirva los pedidos correctos a los clientes. Aprenderás a utilizar secuencias de comandos, bucles, y condicionales lógicos para automatizar el comportamiento del robot. Supera los distintos retos de la heladería.`
@@ -492,12 +531,14 @@ Haremos una competición cronometrada recorriendo un circuito en clase. Chocar c
   },
   {
     id: '24', title: 'Juego: ArenaBots', block: '3', crit: '1.4',
+    isGame: true, gameId: 'arenabots',
     description: `🎮 ArenaBots es un simulador de combate de robots donde tú escribes la inteligencia artificial.
 
 Tu objetivo es programar la estrategia de tu robot utilizando bloques o código para que sea capaz de detectar a los enemigos, esquivar ataques y ganar los combates en la arena. Aprenderás los conceptos básicos de la robótica y el diseño de comportamientos autónomos.`
   },
   {
     id: '25', title: 'Juego: CyberSmith', block: '3', crit: '3.1',
+    isGame: true, gameId: 'cybersmith',
     description: `🎮 CyberSmith te convierte en un ingeniero de sistemas ciberfísicos.
 
 Aprende a diseñar circuitos, conectar sensores, actuadores y microcontroladores (como si fuera una micro:bit o Arduino real). Resuelve los distintos puzles electrónicos para crear sistemas automáticos funcionales.`
@@ -522,6 +563,7 @@ Tras leer el temario sobre el Internet de las Cosas (IoT), vais a diseñar un es
   },
   {
     id: '27', title: 'Juego: AppFlow', block: '4', crit: '2.3',
+    isGame: true, gameId: 'appflow',
     description: `🎮 **AppFlow** es un puzle de lógica gamificado para aprender cómo funcionan las aplicaciones móviles por dentro.
 
 En este juego te contratan como ingeniero de software junior. Tu objetivo es conectar correctamente los "eventos" (como pulsar un botón o agitar el móvil) con las "acciones" (como reproducir un sonido o mostrar una notificación) para que las apps funcionen antes de lanzarlas al mercado. 
@@ -624,6 +666,7 @@ El vídeo debe tener una duración mínima de 20 segundos, constar de al menos 5
   },
   {
     id: '34', title: 'Juego: Asimov: Moral Machine', block: '5', crit: '1.2',
+    isGame: true, gameId: 'asimov',
     description: `🎮 **Asimov: Moral Machine** es un simulador de dilemas éticos para vehículos autónomos (inspirado en el proyecto *Moral Machine* del MIT).
 
 En este juego programas el núcleo de decisión de un coche autónomo que sufre un fallo crítico e inevitable de frenos. En cada uno de los 10 escenarios deberás analizar las consecuencias de cada trayectoria para minimizar el daño global y preservar el mayor número de vidas humanas posibles, aplicando la 1ª Ley de la Robótica de Isaac Asimov.`
@@ -673,12 +716,14 @@ Haz una captura de pantalla donde se vea que has guardado las credenciales (sin 
   },
   {
     id: '38', title: 'Juego: RompeCódigos', block: '6', crit: '6.1',
+    isGame: true, gameId: 'rompecodigos',
     description: `🎮 RompeCódigos es una aventura interactiva sobre ciberseguridad y criptografía.
 
 Ponte en la piel de un analista de seguridad y aprende a identificar ataques de Phishing, proteger tus contraseñas, cifrar mensajes secretos y defenderte contra los peligros de Internet. Supera todos los módulos de entrenamiento para obtener tu certificado de Ciber-Scout.`
   },
   {
     id: '39', title: 'Juego: NetDefender', block: '6', crit: '6.4',
+    isGame: true, gameId: 'netdefender',
     description: `🎮 **NetDefender** es un simulador de ciberseguridad en el que debes defender un servidor central contra distintas amenazas de la red.
 
 En este juego aprenderás a identificar y contrarrestar ataques cibernéticos en tiempo real. Utiliza el **Firewall** para detener ataques DDoS e intrusiones, el **Filtro Spam** para descartar correos de Phishing, y el **Antivirus** para neutralizar Malware y Troyanos. ¡Sobrevive a todas las oleadas para mantener la salud de tu red intacta!`

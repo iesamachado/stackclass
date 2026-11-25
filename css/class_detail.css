@@ -649,5 +649,148 @@
   }
 }
 
+/* ──────────────────────────────────────────────────────────────────────
+   Vista de Competencias sin scroll horizontal
+   ────────────────────────────────────────────────────────────────────── */
+.gradebook-table-wrapper.is-competencies {
+  overflow-x: hidden;
+}
+
+.gradebook-table--competencies {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.gradebook-table--competencies th,
+.gradebook-table--competencies td {
+  padding: 8px 4px;
+}
+
+.gradebook-table--competencies th.gb-col-student,
+.gradebook-table--competencies td.gb-col-student {
+  width: 22%;
+  min-width: 160px;
+  max-width: 200px;
+  white-space: nowrap;
+}
+
+.gradebook-table--competencies th.gb-col-comp,
+.gradebook-table--competencies td.gb-col-comp {
+  text-align: center;
+  padding: 6px 2px;
+}
+
+.gradebook-table--competencies th.gb-col-global,
+.gradebook-table--competencies td.gb-col-global {
+  width: 9%;
+  min-width: 70px;
+  max-width: 90px;
+  padding: 6px 2px;
+  text-align: center;
+}
+
+/* Cabecera compacta para Competencias */
+.gb-comp-th {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.gb-comp-th__code {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.gb-comp-th__icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.gb-comp-th__short {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Celdas interactivas para Drill-Down */
+.gb-cell-interactive {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gb-cell-interactive:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.gb-badge-clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gb-cell-interactive:hover .gb-badge-clickable {
+  transform: scale(1.08);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+/* Estilos de tarjetas y actividades en modal desglose */
+.gb-breakdown-card {
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gb-breakdown-card:hover {
+  border-color: #cbd5e1;
+}
+
+.gb-activity-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  transition: border-color 0.15s ease;
+}
+
+.gb-activity-item:hover {
+  border-color: var(--primary);
+}
+
+.gb-activity-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.gb-activity-icon {
+  font-size: 1.25rem;
+}
+
+.gb-activity-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.gb-activity-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+
 
 

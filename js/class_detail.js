@@ -1,5 +1,5 @@
 import { requireAuth, currentUser, currentProfile, classroomToken, refreshClassroomToken, isAdmin } from './common/auth.js';
-import { CLASSROOM_TASKS, TIC2_CLASSROOM_TASKS, CYR_CLASSROOM_TASKS, OFFLINE_RUBRIC } from './common/tasks.js';
+import { CLASSROOM_TASKS, TIC2_CLASSROOM_TASKS, CYR_CLASSROOM_TASKS, OFFLINE_RUBRIC, isGameTask } from './common/tasks.js';
 import {
   getClass, updateClass, getClassMembers, getClassAssignments,
   toggleGameInClass, toggleTopicInClass, createAssignment, updateAssignment, deleteAssignment,
@@ -7,7 +7,8 @@ import {
   getStudentBestScore, getUserProfile, getLegacyStudentIds,
   listenToExamsByClass, updateExam, deleteExam,
   getClassroomTasks, getOfflineTasksConfig, upsertOfflineTaskConfig, getClassOfflineGrades,
-  saveOfflineGradeRubric, getStudentOfflineGrade, deleteStudentTopicResults
+  saveOfflineGradeRubric, getStudentOfflineGrade, deleteStudentTopicResults,
+  updateUserProfile
 } from './common/db.js';
 import { getActiveRubric, parseClassroomRubricCSV, calculateRubricGrade } from './common/rubric.js';
 import { createClassroomAssignment, syncClassroomGrades } from './common/classroom.js';
@@ -480,6 +481,15 @@ async function loadStudentsTab() {
       });
     });
 
+    // Eventos de edición de nombre
+    list.querySelectorAll('[data-action="edit-student-name"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const studentId = btn.dataset.studentId;
+        const currentName = btn.dataset.studentName || '';
+        openEditStudentModal(studentId, currentName);
+      });
+    });
+
     // Eventos de historial
     list.querySelectorAll('[data-action="view-history"]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -539,6 +549,9 @@ function renderStudentRow(m) {
       <span class="badge ${m.source === 'classroom' ? 'badge--accent' : 'badge--muted'}">
         ${m.source === 'classroom' ? 'Classroom' : 'Directo / PIN'}
       </span>
+      <button class="btn btn-ghost btn--sm" data-action="edit-student-name" data-student-id="${escapeHtml(sid)}" data-student-name="${escapeHtml(displayName)}" title="Editar nombre del alumno" style="padding:4px 8px;">
+        ✏️
+      </button>
       <button class="btn btn-ghost btn--sm" onclick="window._showMedallas('${escapeHtml(sid)}')" title="Ver medallas" style="padding:4px 8px;">
         🏅
       </button>
@@ -550,6 +563,70 @@ function renderStudentRow(m) {
       </button>
     </div>
   </div>`;
+}
+
+let editStudentListenersAttached = false;
+function openEditStudentModal(studentId, currentName) {
+  if (!studentId) return;
+  const modal = $('modal-edit-student');
+  if (!modal) return;
+
+  $('edit-student-id').value = studentId;
+  const input = $('edit-student-name-input');
+  input.value = currentName;
+  modal.classList.add('modal-backdrop--visible');
+  input.focus();
+  input.select();
+
+  if (!editStudentListenersAttached) {
+    editStudentListenersAttached = true;
+    const closeModal = () => modal.classList.remove('modal-backdrop--visible');
+    $('btn-close-edit-student')?.addEventListener('click', closeModal);
+    $('btn-cancel-edit-student')?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    $('form-edit-student')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sid = $('edit-student-id')?.value;
+      const newName = $('edit-student-name-input')?.value?.trim();
+      if (!sid || !newName) {
+        showToast('Error', 'El nombre no puede estar vacío.', 'error');
+        return;
+      }
+
+      try {
+        showLoading('Actualizando nombre del alumno...');
+        await updateUserProfile(sid, { display_name: newName, display_name_anon: newName });
+
+        // Actualizar en el array members local
+        const mem = members.find(m => (m.uid || m.id || m.student_id) === sid);
+        if (mem) {
+          mem.displayName = newName;
+          mem.display_name = newName;
+          mem.displayNameAnonymized = newName;
+        }
+
+        // Actualizar en gradebookData si está cargado
+        if (gradebookData?.studentRows) {
+          const sr = gradebookData.studentRows.find(s => s.studentId === sid);
+          if (sr) sr.displayName = newName;
+        }
+
+        closeModal();
+        showToast('Nombre actualizado', `El alumno ahora se llama "${newName}".`, 'success');
+        await loadStudentsTab();
+        if (activeTab === 'gradebook') {
+          renderGradebookTable();
+        }
+      } catch (err) {
+        showToast('Error', err.message || 'No se pudo actualizar el nombre.', 'error');
+      } finally {
+        hideLoading();
+      }
+    });
+  }
 }
 
 async function showStudentHistory(studentId, studentName) {
@@ -716,6 +793,7 @@ async function showStudentHistory(studentId, studentName) {
       const classSubject = resolveClassSubject(classData);
       const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
       const taskObj = (currentClassroomTasks || []).find(t => t.id === r.task_id) || subjectCatalog.find(t => t.id === r.task_id) || CLASSROOM_TASKS.find(t => t.id === r.task_id);
+      if (taskObj && isGameTask(taskObj)) return;
       const taskName = taskObj ? taskObj.title : r.task_id;
       
       timeline.push({
@@ -2010,7 +2088,7 @@ async function loadOfflineTasksTab() {
 
   const classSubject = resolveClassSubject(classData);
   currentClassroomTasks = await getClassroomTasks(classSubject);
-  const tasksToDisplay = currentClassroomTasks.filter(t => !t.subjectId || t.subjectId === classSubject);
+  const tasksToDisplay = currentClassroomTasks.filter(t => (!t.subjectId || t.subjectId === classSubject) && !isGameTask(t));
 
   let html = `<div class="accordion-list">`;
   tasksToDisplay.forEach((task, index) => {
@@ -2353,7 +2431,10 @@ async function renderInlineRubric(taskId, uid, container) {
 
 function exportToSeneca(offlineGrades) {
   const classSubject = resolveClassSubject(classData);
-  const taskList = currentClassroomTasks.length > 0 ? currentClassroomTasks : (classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS);
+  const candidateTasks = (currentClassroomTasks.length > 0 ? currentClassroomTasks : (classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS))
+    .filter(t => !isGameTask(t));
+  const activeTasks = candidateTasks.filter(t => offlineTasksConfig[t.id]?.isActive === true || offlineTasksConfig[t.id]?.is_active === true);
+  const taskList = activeTasks.length > 0 ? activeTasks : candidateTasks;
   let csv = "Apellidos y Nombre;";
   taskList.forEach(t => {
     csv += `"${t.title.replace(/"/g, '""')}";`;
@@ -2926,9 +3007,6 @@ async function loadGradebookTab() {
       ? '2'
       : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
 
-    // Tareas según la asignatura
-    const tasks = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
-
     // Recopilar IDs y alias de todos los alumnos de la clase (incluyendo legacy UIDs)
     const studentIds = members.map(m => m.id || m.uid).filter(Boolean);
     const studentIdAliases = {};
@@ -2954,13 +3032,39 @@ async function loadGradebookTab() {
       }));
     } catch (_) {}
 
-    // Cargar en paralelo: calificaciones offline, tests de repaso, partidas de juegos y assignments
-    const [offlineGradesList, topicTestsRes, gamesRes, assignments] = await Promise.all([
+    // Cargar en paralelo: calificaciones offline, tests de repaso, partidas de juegos, assignments y config offline
+    const [offlineGradesList, topicTestsRes, gamesRes, assignments, offlineTasksConfigList] = await Promise.all([
       getClassOfflineGrades(classData.id).catch(() => []),
       supabase.from('topic_test_results').select('*').in('student_id', studentIds).order('created_at', { ascending: false }),
       supabase.from('game_results').select('*').in('student_id', studentIds).order('created_at', { ascending: false }),
-      getClassAssignments(classData.id).catch(() => [])
+      getClassAssignments(classData.id).catch(() => []),
+      getOfflineTasksConfig(classData.id).catch(() => [])
     ]);
+
+    // Actualizar cache local de configuraciones de tareas offline
+    offlineTasksConfig = {};
+    (offlineTasksConfigList || []).forEach(data => {
+      offlineTasksConfig[data.taskId] = data;
+    });
+
+    // En el cuaderno docente de una clase, solo deben aparecer las tareas offline
+    // que están visibles para los alumnos (is_active === true) y NO sean juegos de la plataforma
+    const catalogTasks = (currentClassroomTasks && currentClassroomTasks.length > 0)
+      ? currentClassroomTasks
+      : await getClassroomTasks(classSubject);
+
+    const tasks = catalogTasks
+      .filter(t => (!t.subjectId || t.subjectId === classSubject) && !isGameTask(t) && offlineTasksConfig[t.id]?.isActive === true)
+      .map(t => {
+        const cfg = offlineTasksConfig[t.id];
+        return {
+          ...t,
+          title: cfg?.customTitle || t.title,
+          description: cfg?.customDescription || t.description,
+          rubric: cfg?.rubric || t.rubric || t.customRubric || OFFLINE_RUBRIC,
+          customRubric: cfg?.rubric || t.customRubric || OFFLINE_RUBRIC
+        };
+      });
 
     const offlineGrades = {};
     (offlineGradesList || []).forEach(data => {
@@ -3092,15 +3196,15 @@ function getGradeBadgeClass(grade) {
   return 'gb-badge--in';
 }
 
-function renderGradeCell(grade, tooltip = '') {
-  if (grade === null || grade === undefined || isNaN(grade)) {
-    return `<td style="text-align:center;" title="${escapeHtml(tooltip)}"><span class="gb-badge-grade gb-badge--empty">—</span></td>`;
-  }
+function renderGradeCell(grade, tooltip = '', extraClass = '', extraAttrs = '') {
+  const isClickable = extraClass.includes('gb-cell-interactive');
+  const badgeCls = isClickable ? 'gb-badge-clickable' : '';
   const cls = getGradeBadgeClass(grade);
+  const formattedGrade = (grade !== null && grade !== undefined && !isNaN(grade)) ? Number(grade).toFixed(1) : '—';
   return `
-    <td style="text-align:center;" title="${escapeHtml(tooltip)}">
-      <span class="gb-badge-grade ${cls}">
-        ${Number(grade).toFixed(1)}
+    <td class="${extraClass}" ${extraAttrs} style="text-align:center;" title="${escapeHtml(tooltip)}">
+      <span class="gb-badge-grade ${cls} ${badgeCls}">
+        ${formattedGrade}
       </span>
     </td>`;
 }
@@ -3147,7 +3251,14 @@ function renderGradebookTable() {
     return;
   }
 
-  let html = `<table class="gradebook-table"><thead><tr>`;
+  const isCompetencies = gradebookView === 'competencies';
+  if (isCompetencies) {
+    container.classList.add('is-competencies');
+  } else {
+    container.classList.remove('is-competencies');
+  }
+
+  let html = `<table class="gradebook-table ${isCompetencies ? 'gradebook-table--competencies' : ''}"><thead><tr>`;
 
   // Columna 1 fija: Alumno
   html += `<th class="gb-col-student">Alumno (${filtered.length})</th>`;
@@ -3156,10 +3267,11 @@ function renderGradebookTable() {
     // Columnas de Competencias Específicas
     competencies.forEach(comp => {
       html += `
-        <th title="${escapeHtml(comp.code + ': ' + comp.name)}">
-          <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted);">${escapeHtml(comp.code)}</div>
-          <div style="font-weight:700; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-            ${comp.icon || ''} ${escapeHtml(comp.short || comp.name)}
+        <th class="gb-col-comp" title="${escapeHtml(comp.code + ': ' + comp.name)}">
+          <div class="gb-comp-th">
+            <span class="gb-comp-th__code">${escapeHtml(comp.code)}</span>
+            <span class="gb-comp-th__icon">${comp.icon || '📌'}</span>
+            <span class="gb-comp-th__short">${escapeHtml(comp.short || comp.name)}</span>
           </div>
         </th>`;
     });
@@ -3175,13 +3287,13 @@ function renderGradebookTable() {
         </th>`;
     });
   } else {
-    // Columnas de Tareas de aula y juegos
+    // Columnas de Tareas offline
     tasks.forEach(t => {
-      const isGame = Boolean(getGameIdForTask(t));
+      const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
       html += `
         <th title="${escapeHtml(t.title || `Tarea ${t.id}`)}">
           <div style="font-size:0.68rem; text-transform:uppercase; font-weight:700; color:${isGame ? '#e11d48' : '#059669'};">
-            ${isGame ? '🕹️ Juego' : '📝 Tarea'}
+            ${isGame ? '🕹️ Juego' : '📝 Tarea Offline'}
           </div>
           <div style="font-size:0.8rem; font-weight:600; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
             ${escapeHtml(t.title || `Tarea ${t.id}`)}
@@ -3234,13 +3346,25 @@ function renderGradebookTable() {
       competencies.forEach(comp => {
         const cg = sr.compGrades[comp.key];
         const val = cg?.grade;
-        html += renderGradeCell(val, `${comp.code}: ${cg?.evaluatedCriteriaCount || 0}/${cg?.totalCriteriaCount || 0} criterios evaluados`);
+        const tip = `Clic para ver desglose de ${comp.code}: ${cg?.evaluatedCriteriaCount || 0}/${cg?.totalCriteriaCount || 0} criterios evaluados`;
+        html += renderGradeCell(
+          val,
+          tip,
+          'gb-col-comp gb-cell-interactive gb-cell-comp',
+          `data-student-id="${escapeHtml(sr.studentId)}" data-comp-key="${escapeHtml(comp.key)}"`
+        );
       });
     } else if (gradebookView === 'criteria') {
       criteriaList.forEach(c => {
         const crg = sr.criteriaGrades[c.crit];
         const val = crg?.grade;
-        html += renderGradeCell(val, `Crit. ${c.crit}: ${crg?.evaluatedActivitiesCount || 0}/${crg?.totalLinkedActivitiesCount || 0} actividades evaluadas (${crg?.evaluatedTasksCount || 0} tareas, ${crg?.evaluatedTestsCount || 0} tests)`);
+        const tip = `Clic para ver tareas, juegos y tests de Crit. ${c.crit}: ${crg?.evaluatedActivitiesCount || 0}/${crg?.totalLinkedActivitiesCount || 0} actividades evaluadas`;
+        html += renderGradeCell(
+          val,
+          tip,
+          'gb-cell-interactive gb-cell-crit',
+          `data-student-id="${escapeHtml(sr.studentId)}" data-crit="${escapeHtml(c.crit)}"`
+        );
       });
     } else {
       tasks.forEach(t => {
@@ -3295,13 +3419,45 @@ function renderGradebookTable() {
   });
 
   html += `</tbody></table>`;
-  container.innerHTML = html;
 
-  // Eventos de clic en filas para abrir Ficha de Evolución
-  container.querySelectorAll('.gb-student-row').forEach(row => {
-    row.addEventListener('click', () => {
-      const sid = row.dataset.studentId;
-      openStudentEvolutionModal(sid);
+  let emptyTasksNotice = '';
+  if (gradebookView === 'tasks' && tasks.length === 0) {
+    emptyTasksNotice = `
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; color:#475569; padding:10px 16px; border-radius:6px; margin-bottom:14px; font-size:0.88rem; display:flex; align-items:center; gap:8px;">
+        <span>ℹ️</span>
+        <span>Actualmente no hay tareas offline visibles para los alumnos en esta clase. Puedes activar las tareas que desees evaluar en la pestaña <strong>📝 Tareas Offline</strong> con el selector <em>Visible Alumnos</em>.</span>
+      </div>`;
+  }
+
+  container.innerHTML = emptyTasksNotice + html;
+
+  // Eventos de clic en celdas de Competencias (Competencia -> Criterios)
+  container.querySelectorAll('.gb-cell-comp').forEach(td => {
+    td.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const sid = td.dataset.studentId;
+      const compKey = td.dataset.compKey;
+      openCompetencyBreakdownModal(sid, compKey);
+    });
+  });
+
+  // Eventos de clic en celdas de Criterios (Criterio -> Actividades)
+  container.querySelectorAll('.gb-cell-crit').forEach(td => {
+    td.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const sid = td.dataset.studentId;
+      const crit = td.dataset.crit;
+      openCriterionBreakdownModal(sid, crit);
+    });
+  });
+
+  // Eventos de clic en celdas de Alumno para abrir Ficha de Evolución completa
+  container.querySelectorAll('.gb-col-student').forEach(td => {
+    td.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const row = td.closest('.gb-student-row');
+      const sid = row?.dataset?.studentId;
+      if (sid) openStudentEvolutionModal(sid);
     });
   });
 }
@@ -3403,12 +3559,14 @@ function openStudentEvolutionModal(studentId) {
   const rawMapping = classData.criteriaMapping || classData.criteria_mapping || null;
   const criteriaMapping = getEffectiveCriteriaMapping(classSubject, classLevel, rawMapping);
 
-  const taskRowsHtml = gradebookData.tasks.map(t => {
+  const taskRowsHtml = gradebookData.tasks.length === 0
+    ? `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">No hay tareas offline visibles para los alumnos en esta clase</td></tr>`
+    : gradebookData.tasks.map(t => {
     const tg = sr.taskGrades[t.id];
     const val = tg?.grade;
     const hasGrade = val !== null && val !== undefined;
     const crits = getCriteriaForTask(t, criteriaMapping);
-    const isGame = Boolean(getGameIdForTask(t));
+    const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
 
     let sourceNote = '';
     if (tg?.source === 'teacher_rubric') {
@@ -3543,5 +3701,205 @@ function attachGradebookControls() {
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) modal.classList.remove('modal-backdrop--visible');
   });
+
+  // Cerrar Modal Desglose Drill-Down
+  const bdModal = $('modal-gradebook-breakdown');
+  const closeBdModal = () => bdModal?.classList.remove('modal-backdrop--visible');
+  $('btn-close-bd-modal')?.addEventListener('click', closeBdModal);
+  $('btn-close-bd-modal-footer')?.addEventListener('click', closeBdModal);
+  bdModal?.addEventListener('click', (e) => {
+    if (e.target === bdModal) closeBdModal();
+  });
 }
+
+function openCompetencyBreakdownModal(studentId, compKey) {
+  if (!gradebookData || !studentId || !compKey) return;
+  const sr = gradebookData.studentRows.find(s => s.studentId === studentId);
+  if (!sr) return;
+  const comp = (gradebookData.competencies || []).find(c => String(c.key) === String(compKey));
+  if (!comp) return;
+
+  const modal = $('modal-gradebook-breakdown');
+  if (!modal) return;
+
+  const cg = sr.compGrades[comp.key] || { grade: null, evaluatedCriteriaCount: 0, totalCriteriaCount: comp.criteria.length };
+  const hasGrade = cg.grade !== null && cg.grade !== undefined;
+
+  $('m-bd-avatar').src = sr.photoURL;
+  $('m-bd-title').textContent = `${comp.code}: ${comp.name}`;
+  $('m-bd-student-name').textContent = sr.displayName;
+  $('m-bd-badge').textContent = hasGrade ? `${cg.grade.toFixed(2)} (${getQualitativeGrade(cg.grade).label})` : 'Sin calificar';
+  $('m-bd-badge').className = `badge ${hasGrade ? getGradeBadgeClass(cg.grade) : 'badge--muted'}`;
+
+  // Botón volver oculto en nivel competencia
+  const backBtn = $('btn-bd-back');
+  if (backBtn) backBtn.style.display = 'none';
+
+  $('m-bd-footer-note').textContent = `ℹ️ La nota de ${comp.code} se calcula como la media de sus criterios evaluados (${cg.evaluatedCriteriaCount || 0} de ${comp.criteria.length}).`;
+
+  let criteriaCardsHtml = '';
+  (comp.criteria || []).forEach(c => {
+    const crg = sr.criteriaGrades[c.crit] || { grade: null, evaluatedActivitiesCount: 0, totalLinkedActivitiesCount: 0 };
+    const critHasGrade = crg.grade !== null && crg.grade !== undefined;
+    const gradeClass = critHasGrade ? getGradeBadgeClass(crg.grade) : 'gb-badge--empty';
+    const gradeText = critHasGrade ? crg.grade.toFixed(2) : '—';
+
+    criteriaCardsHtml += `
+      <div class="gb-breakdown-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:8px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="badge badge--primary" style="font-weight:700;">Crit. ${escapeHtml(c.crit)}</span>
+              <span class="badge" style="background:#f1f5f9; color:#475569; font-size:0.75rem;">${escapeHtml(c.block || '')}</span>
+            </div>
+            <p style="margin:8px 0 0 0; font-size:0.88rem; color:var(--text-secondary); line-height:1.4;">
+              ${escapeHtml(c.text || '')}
+            </p>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; font-weight:bold; margin-bottom:2px;">Nota Criterio</div>
+            <span class="gb-badge-grade ${gradeClass}" style="font-size:1rem; padding:4px 10px;">${gradeText}</span>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f1f5f9; padding-top:8px; margin-top:8px; font-size:0.8rem;">
+          <span style="color:var(--text-muted);">
+            📊 ${crg.evaluatedActivitiesCount || 0} de ${crg.totalLinkedActivitiesCount || 0} actividades evaluadas
+            (${crg.evaluatedTasksCount || 0} tareas, ${crg.evaluatedTestsCount || 0} tests, ${crg.evaluatedGamesCount || 0} juegos)
+          </span>
+          <button type="button" class="btn btn-outline btn--sm btn-drill-crit" data-student-id="${escapeHtml(sr.studentId)}" data-crit="${escapeHtml(c.crit)}" data-comp-key="${escapeHtml(comp.key)}">
+            🔍 Ver tareas de este criterio →
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  const body = $('m-bd-body');
+  body.innerHTML = `
+    <div style="margin-bottom:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px; font-size:0.88rem; color:#475569;">
+      <strong>Competencia Específica:</strong> ${escapeHtml(comp.name)}
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+        Haz clic en <strong>Ver tareas de este criterio</strong> para inspeccionar los tests, minijuegos y tareas offline que determinan la nota.
+      </div>
+    </div>
+    <div class="gb-criteria-cards-list">
+      ${criteriaCardsHtml}
+    </div>
+  `;
+
+  // Attach drill-down buttons to open criterion modal
+  body.querySelectorAll('.btn-drill-crit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.studentId;
+      const crit = btn.dataset.crit;
+      const cKey = btn.dataset.compKey;
+      openCriterionBreakdownModal(sid, crit, cKey);
+    });
+  });
+
+  modal.classList.add('modal-backdrop--visible');
+}
+
+function openCriterionBreakdownModal(studentId, crit, fromCompKey = null) {
+  if (!gradebookData || !studentId || !crit) return;
+  const sr = gradebookData.studentRows.find(s => s.studentId === studentId);
+  if (!sr) return;
+  const c = (gradebookData.criteriaList || []).find(cr => String(cr.crit) === String(crit));
+  if (!c) return;
+
+  const modal = $('modal-gradebook-breakdown');
+  if (!modal) return;
+
+  const crg = sr.criteriaGrades[c.crit] || { grade: null, evaluatedActivitiesCount: 0, totalLinkedActivitiesCount: 0, allLinkedActivities: [] };
+  const hasGrade = crg.grade !== null && crg.grade !== undefined;
+
+  $('m-bd-avatar').src = sr.photoURL;
+  $('m-bd-title').textContent = `Crit. ${c.crit}: ${c.block || 'Criterio de Evaluación'}`;
+  $('m-bd-student-name').textContent = sr.displayName;
+  $('m-bd-badge').textContent = hasGrade ? `${crg.grade.toFixed(2)} (${getQualitativeGrade(crg.grade).label})` : 'Sin calificar';
+  $('m-bd-badge').className = `badge ${hasGrade ? getGradeBadgeClass(crg.grade) : 'badge--muted'}`;
+
+  // Botón volver
+  const backBtn = $('btn-bd-back');
+  if (backBtn) {
+    if (fromCompKey) {
+      backBtn.style.display = 'inline-flex';
+      backBtn.onclick = () => openCompetencyBreakdownModal(studentId, fromCompKey);
+    } else {
+      backBtn.style.display = 'none';
+    }
+  }
+
+  $('m-bd-footer-note').textContent = `ℹ️ La nota del criterio se calcula como la media de las actividades evaluadas (${crg.evaluatedActivitiesCount || 0} de ${crg.totalLinkedActivitiesCount || 0}).`;
+
+  const activities = crg.allLinkedActivities || [];
+  let activitiesHtml = '';
+
+  if (activities.length === 0) {
+    activitiesHtml = `
+      <div style="text-align:center; padding:32px; color:var(--text-muted); background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+        <span style="font-size:1.5rem; display:block; margin-bottom:8px;">ℹ️</span>
+        No hay actividades (tests, minijuegos ni tareas offline) vinculadas a este criterio en la programación didáctica.
+      </div>
+    `;
+  } else {
+    activitiesHtml = activities.map(act => {
+      const actHasGrade = act.grade !== null && act.grade !== undefined;
+      const gradeClass = actHasGrade ? getGradeBadgeClass(act.grade) : 'gb-badge--empty';
+      const gradeText = actHasGrade ? act.grade.toFixed(2) : '—';
+      let typeBadge = '';
+      if (act.type === 'test') {
+        typeBadge = '<span class="badge" style="background:#dbeafe; color:#1d4ed8; font-size:0.7rem;">📖 Test Repaso</span>';
+      } else if (act.type === 'game') {
+        typeBadge = '<span class="badge" style="background:#fce7f3; color:#be185d; font-size:0.7rem;">🎮 Minijuego Online</span>';
+      } else {
+        typeBadge = '<span class="badge" style="background:#d1fae5; color:#065f46; font-size:0.7rem;">📝 Tarea Offline</span>';
+      }
+
+      return `
+        <div class="gb-activity-item">
+          <div class="gb-activity-left">
+            <span class="gb-activity-icon">${act.icon || '📌'}</span>
+            <div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="gb-activity-title">${escapeHtml(act.title || '')}</span>
+                ${typeBadge}
+              </div>
+              <div class="gb-activity-sub">${escapeHtml(act.details || '')}</div>
+            </div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <span class="gb-badge-grade ${gradeClass}" style="font-size:0.95rem; padding:4px 8px;">${gradeText}</span>
+            <div style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(act.scoreInfo || '')}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const body = $('m-bd-body');
+  body.innerHTML = `
+    <div style="margin-bottom:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <span class="badge badge--primary" style="font-weight:700;">Criterio ${escapeHtml(c.crit)}</span>
+        <span class="badge" style="background:#e2e8f0; color:#334155;">${escapeHtml(c.block || '')}</span>
+      </div>
+      <p style="margin:0; font-size:0.9rem; color:var(--text-primary); line-height:1.4;">
+        ${escapeHtml(c.text || '')}
+      </p>
+    </div>
+    <div style="margin-bottom:10px; font-weight:700; font-size:0.92rem; color:var(--text-secondary); display:flex; justify-content:space-between; align-items:center;">
+      <span>🎯 Actividades vinculadas (${activities.length})</span>
+      <span style="font-size:0.8rem; font-weight:normal; color:var(--text-muted);">
+        ${crg.evaluatedActivitiesCount || 0} calificada${crg.evaluatedActivitiesCount !== 1 ? 's' : ''}
+      </span>
+    </div>
+    <div class="gb-activities-list">
+      ${activitiesHtml}
+    </div>
+  `;
+
+  modal.classList.add('modal-backdrop--visible');
+}
+
 

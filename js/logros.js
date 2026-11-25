@@ -82,7 +82,7 @@ requireAuth({
       try {
         const { computeGameXP } = await import('./common/gamification.js');
         const { supabase } = await import('./common/supabase-config.js');
-        const { CLASSROOM_TASKS } = await import('./common/tasks.js');
+        const { CLASSROOM_TASKS, isGameTask } = await import('./common/tasks.js');
         const { GAMES } = await import('./common/utils.js');
         const GAME_NAMES = Object.fromEntries(Object.values(GAMES).map(g => [g.id, `${g.icon} ${g.name}`]));
         
@@ -189,8 +189,9 @@ requireAuth({
         (offlineData || []).forEach(r => {
           const finalGrade = r.score;
           if (finalGrade === null || finalGrade === undefined) return;
-          let xp = Math.round(finalGrade * 15);
           const taskObj = CLASSROOM_TASKS.find(t => t.id === r.task_id);
+          if (taskObj && isGameTask(taskObj)) return;
+          let xp = Math.round(finalGrade * 15);
           const taskName = taskObj ? taskObj.title : r.task_id;
           
           timeline.push({

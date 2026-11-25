@@ -825,5 +825,62 @@
       </div>
     </div>
   </div>
+
+  <!-- Modal Editar Alumno -->
+  <div class="modal-backdrop" id="modal-edit-student" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 id="edit-student-modal-title">✏️ Editar Nombre del Alumno</h3>
+        <button class="modal-close" id="btn-close-edit-student" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-edit-student" onsubmit="return false;">
+          <input type="hidden" id="edit-student-id">
+          <div class="form-group" style="margin-bottom: var(--space-4);">
+            <label class="form-label" for="edit-student-name-input">Nombre y apellidos *</label>
+            <input type="text" id="edit-student-name-input" class="input" style="width:100%; font-size:1rem;" required placeholder="Ej: María García">
+            <small style="color:var(--text-muted); font-size:0.8rem; margin-top:4px; display:block;">
+              Este nombre será visible en la lista de alumnos, en los rankings y en el cuaderno docente.
+            </small>
+          </div>
+          <div class="modal-footer" style="padding:0; margin-top:var(--space-5); border:none; display:flex; justify-content:flex-end; gap:var(--space-2);">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-edit-student">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-edit-student">Guardar Cambios</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Desglose Calificación Cuaderno Docente (Drill-Down) -->
+  <div id="modal-gradebook-breakdown" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width: 780px; width: 95%; max-height: 88vh; display:flex; flex-direction:column; padding:0;">
+      <div class="modal-header" style="padding: 16px 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <img id="m-bd-avatar" src="" alt="" style="width:42px; height:42px; border-radius:50%; border:2px solid var(--border); background:#eee;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <h3 id="m-bd-title" style="margin:0; font-size:1.15rem;">Desglose de Calificación</h3>
+              <span id="m-bd-badge" class="badge">—</span>
+            </div>
+            <small id="m-bd-student-name" style="color:var(--text-muted); font-weight:600;"></small>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="btn btn-ghost btn--sm" id="btn-bd-back" style="display:none; font-size:0.85rem;">← Volver</button>
+          <button class="modal-close" id="btn-close-bd-modal" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="m-bd-body" style="padding: 20px; overflow-y: auto; flex:1;">
+        <!-- Renderizado dinámico de criterios o actividades -->
+      </div>
+      <div class="modal-footer" style="padding: 12px 20px; border-top: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+        <span id="m-bd-footer-note" style="font-size:0.8rem; color:var(--text-muted);">
+          ℹ️ La nota se calcula como la media de las actividades/criterios evaluados.
+        </span>
+        <button type="button" class="btn btn-primary btn--sm" id="btn-close-bd-modal-footer">Cerrar</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

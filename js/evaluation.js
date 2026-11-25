@@ -1,5 +1,5 @@
 import { CYR_EVALUATION_DATA, TIC2_EVALUATION_DATA, EVALUATION_DATA, COURSES, GAMES, TOPICS, $, escapeHtml, getUrlParams } from './common/utils.js';
-import { CLASSROOM_TASKS } from './common/tasks.js';
+import { CLASSROOM_TASKS, isGameTask } from './common/tasks.js';
 import { renderHeader } from './common/ui.js';
 import { requireAuth } from './common/auth.js';
 import {
@@ -72,15 +72,15 @@ function calculateAllTaskWeights() {
     '5': ['5.1', '5.2', '5.3']
   };
 
-  const cyrTasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'cyr');
-  const tic2Tasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'tic2');
+  const cyrTasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'cyr' && !isGameTask(t));
+  const tic2Tasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'tic2' && !isGameTask(t));
 
   calculateTaskWeightsForSubject(cyrTasks, cyrCes);
   calculateTaskWeightsForSubject(tic2Tasks, tic2Ces);
 }
 
 function getSubjectTasks(subjectId = currentSubject) {
-  return CLASSROOM_TASKS.filter(t => t.subjectId === subjectId);
+  return CLASSROOM_TASKS.filter(t => t.subjectId === subjectId && !isGameTask(t));
 }
 
 function updatePageHeader() {
@@ -207,10 +207,10 @@ function renderView() {
 }
 
 function getTaskButton(t) {
-  const isGame = isNaN(t.id) || (t.title && t.title.toLowerCase().startsWith('juego:'));
+  const isGame = isGameTask(t);
   const extraClass = isGame ? 'btn-game-task' : 'btn-outline';
   const weightBadge = t.total_weight ? `<div style="font-size:0.75rem; margin-top:4px; opacity:0.8; font-weight: 500;">⚖️ Peso: ${t.total_weight.toFixed(2)}%</div>` : '';
-  const label = isNaN(t.id) ? `🎮 ${escapeHtml(t.title)}` : `📝 Tarea ${t.id}: <strong>${escapeHtml(t.title)}</strong>`;
+  const label = isGame ? `🎮 ${escapeHtml(t.title)}` : `📝 Tarea ${t.id}: <strong>${escapeHtml(t.title)}</strong>`;
 
   return `<button class="btn btn-sm ${extraClass} btn-task-detail" data-task-id="${t.id}" style="display:block; width:100%; text-align:left; white-space:normal; line-height: 1.4; height:100%;">
             ${label}
