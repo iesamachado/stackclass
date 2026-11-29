@@ -12,23 +12,8 @@ export { isGameTask };
  * Mapeo oficial de tareas de aula a identificadores de juegos.
  * Regla: Los juegos solo se evalúan académicamente si tienen una tarea asociada.
  */
-export const TASK_TO_GAME_MAP = {
-  // CyR (1º ESO)
-  '4':  'mecanoclass',
-  '5':  'trivial',
-  '16': 'moon',
-  '17': 'helados',
-  '24': 'arenabots',
-  '25': 'cybersmith',
-  '27': 'appflow',
-  '34': 'asimov',
-  '38': 'rompecodigos',
-  '39': 'netdefender',
-  // TIC2 (2º Bachillerato)
-  'Game_CC':   'cc_trivial',
-  'Game_Cert': 'cert_arcade',
-  'Game_Hex':  'hex_invaders'
-};
+// Obsoleto: los identificadores de juego están asignados en la BBDD (is_game y game_id)
+export const TASK_TO_GAME_MAP = {};
 
 /**
  * Puntuaciones objetivo estándar para calificar juegos con nota 10/10.
@@ -95,6 +80,46 @@ export function normalizeGameId(gid) {
   if (s === 'h3l4d0s') return 'helados';
   if (s === 'radio_trivial' || s === 'radio_trivial_cc') return 'cc_trivial';
   return s;
+}
+
+/**
+ * Desglosa el nombre y apellidos de un alumno para permitir ordenación y visualización precisa.
+ * Tolera formatos "Apellidos, Nombre", "Nombre Apellido1 [Apellido2]" y propiedades first_name/last_name.
+ */
+export function getStudentNameParts(student) {
+  if (!student) return { firstName: '', lastName: '', fullName: '' };
+
+  const explicitFirst = student.firstName || student.first_name || '';
+  const explicitLast = student.lastName || student.last_name || '';
+  if (explicitFirst || explicitLast) {
+    const fn = String(explicitFirst).trim();
+    const ln = String(explicitLast).trim();
+    return {
+      firstName: fn || ln,
+      lastName: ln || fn,
+      fullName: [fn, ln].filter(Boolean).join(' ')
+    };
+  }
+
+  const raw = String(student.displayName || student.name || (student.email ? student.email.split('@')[0] : '')).trim();
+  if (!raw) return { firstName: '', lastName: '', fullName: '' };
+
+  if (raw.includes(',')) {
+    const [apellidos, nombre] = raw.split(',').map(s => s.trim());
+    return {
+      firstName: nombre || apellidos,
+      lastName: apellidos || nombre || '',
+      fullName: raw
+    };
+  }
+
+  const parts = raw.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) {
+    return { firstName: parts[0], lastName: parts[0], fullName: raw };
+  }
+  const firstName = parts[0];
+  const lastName = parts.slice(1).join(' ');
+  return { firstName, lastName, fullName: raw };
 }
 
 /**
@@ -178,6 +203,16 @@ export function getCriteriaForTask(task, criteriaMapping = {}) {
   if (task.crit) {
     return String(task.crit).split(',').map(s => s.trim()).filter(Boolean);
   }
+  if (Array.isArray(task.criteria) && task.criteria.length > 0) {
+    return [...task.criteria];
+  }
+  const gameId = getGameIdForTask(task);
+  if (gameId) {
+    const gameCrits = getCriteriaForGame(gameId, criteriaMapping);
+    if (gameCrits && gameCrits.length > 0) {
+      return gameCrits;
+    }
+  }
   return [];
 }
 
@@ -218,9 +253,9 @@ export function getCriteriaForGame(gameId, criteriaMapping = {}) {
  */
 export function getGameIdForTask(task) {
   if (!task) return null;
+  if (task.isGame === false || task.is_game === false) return null;
   if (task.gameId) return normalizeGameId(task.gameId);
-  const mapped = TASK_TO_GAME_MAP[task.id] || TASK_TO_GAME_MAP[String(task.id)];
-  if (mapped) return normalizeGameId(mapped);
+  if (task.game_id) return normalizeGameId(task.game_id);
   if (task.title && task.title.toLowerCase().startsWith('juego:')) {
     const rawName = task.title.replace(/^juego:\s*/i, '').trim().toLowerCase();
     for (const gid of Object.keys(GAMES)) {
@@ -316,8 +351,9 @@ export function calculateGradebook({
     });
   });
 
-  // Mapear Minijuegos online
+  // Mapear Minijuegos online (evitar duplicar si el juego ya está incluido como tarea en tasks)
   subjectGames.forEach(game => {
+    if (tasks.some(t => getGameIdForTask(t) === game.id)) return;
     const crits = getCriteriaForGame(game.id, criteriaMapping);
     gameCriteriaMap[game.id] = crits;
     crits.forEach(cKey => {
@@ -345,6 +381,7 @@ export function calculateGradebook({
     const sid = m.uid || m.id || m.student_id;
     const displayName = m.displayNameAnonymized || m.displayName || m.display_name_anon || m.display_name || m.name || (m.email ? m.email.split('@')[0] : 'Alumno');
     const photo = m.photoURL || m.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${sid}`;
+    const nameParts = getStudentNameParts({ ...m, displayName });
 
     // Conjunto de identificadores válidos para este alumno (soporta UIDs legacy de Firebase y Supabase)
     const aliases = new Set([
@@ -547,29 +584,32 @@ export function calculateGradebook({
       const evaluatedGrades = [];
       const allLinkedActivities = [];
 
-      // Calificaciones de tareas offline vinculadas
+      // Calificaciones de tareas (offline y de juegos) vinculadas
       (links.tasks || []).forEach(t => {
         const tg = taskGrades[t.id];
         const val = tg?.grade;
+        const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
         allLinkedActivities.push({
-          type: 'task',
-          typeLabel: 'Tarea Offline',
+          type: isGame ? 'game' : 'task',
+          typeLabel: isGame ? 'Juego de Aula' : 'Tarea Offline',
           id: t.id,
           title: t.title,
-          icon: '📝',
+          icon: isGame ? '🕹️' : '📝',
           grade: val,
-          scoreInfo: val !== null ? `${val.toFixed(1)}/10` : 'Sin calificar',
-          details: tg?.feedback || (val !== null ? 'Calificada con rúbrica' : 'Sin entregar')
+          scoreInfo: val !== null ? `${val.toFixed(1)}/10` : (isGame ? 'Sin partidas' : 'Sin calificar'),
+          details: tg?.feedback || (val !== null ? (isGame ? 'Partida de juego' : 'Calificada con rúbrica') : (isGame ? 'Sin partidas registradas' : 'Sin entregar'))
         });
         if (val !== null && val !== undefined) {
-          evaluatedGrades.push({ grade: val, activity: t, type: 'task' });
+          evaluatedGrades.push({ grade: val, activity: t, type: isGame ? 'game' : 'task' });
         }
       });
 
       // Calificaciones de tests de repaso vinculados (último intento)
+      // NOTA: Los tests de repaso con nota < 5 NO se tienen en cuenta para la media de los criterios
       (links.tests || []).forEach(top => {
         const tstg = testGrades[top.id];
         const val = tstg?.grade;
+        const isExcluded = val !== null && val !== undefined && val < 5;
         allLinkedActivities.push({
           type: 'test',
           typeLabel: 'Test Repaso',
@@ -578,15 +618,19 @@ export function calculateGradebook({
           icon: '📖',
           grade: val,
           scoreInfo: val !== null ? `${val.toFixed(1)}/10` : 'Sin realizar',
-          details: val !== null ? `Último intento: ${tstg.attemptsCount} intento${tstg.attemptsCount > 1 ? 's' : ''}` : 'Sin intentos registrados'
+          details: val !== null
+            ? `Último intento: ${tstg.attemptsCount} intento${tstg.attemptsCount > 1 ? 's' : ''}${isExcluded ? ' (no computa en la media por ser < 5)' : ''}`
+            : 'Sin intentos registrados',
+          excludedFromAverage: isExcluded
         });
-        if (val !== null && val !== undefined) {
+        if (val !== null && val !== undefined && val >= 5) {
           evaluatedGrades.push({ grade: val, activity: top, type: 'test' });
         }
       });
 
-      // Calificaciones de minijuegos online vinculados (mejor puntuación histórica)
+      // Calificaciones de minijuegos online vinculados (solo los que no estén ya en tasks)
       (links.games || []).forEach(game => {
+        if ((links.tasks || []).some(t => getGameIdForTask(t) === game.id)) return;
         const gg = gameGrades[game.id];
         const val = gg?.grade;
         allLinkedActivities.push({
@@ -604,7 +648,8 @@ export function calculateGradebook({
         }
       });
 
-      const totalLinkedCount = (links.tasks?.length || 0) + (links.tests?.length || 0) + (links.games?.length || 0);
+      const uniqueGamesCount = (links.games || []).filter(g => !(links.tasks || []).some(t => getGameIdForTask(t) === g.id)).length;
+      const totalLinkedCount = (links.tasks?.length || 0) + (links.tests?.length || 0) + uniqueGamesCount;
 
       if (evaluatedGrades.length > 0) {
         const sum = evaluatedGrades.reduce((acc, v) => acc + v.grade, 0);
@@ -681,8 +726,10 @@ export function calculateGradebook({
 
     // F) Nota Global LOMLOE del Alumno (Media de las Competencias Específicas evaluadas)
     let globalGrade = null;
+    let globalGradeRounded = null;
     if (ceEvaluatedCount > 0) {
       globalGrade = Math.round((ceSum / ceEvaluatedCount) * 100) / 100;
+      globalGradeRounded = Math.round(globalGrade);
     }
 
     const qualitative = getQualitativeGrade(globalGrade);
@@ -693,6 +740,8 @@ export function calculateGradebook({
     return {
       studentId: sid,
       displayName,
+      nameParts,
+      group: m.group || m.studentGroup || null,
       photoURL: photo,
       email: m.email || '',
       taskGrades,
@@ -701,6 +750,7 @@ export function calculateGradebook({
       criteriaGrades,
       compGrades,
       globalGrade,
+      globalGradeRounded,
       qualitative,
       gradedTasksCount,
       totalTasksCount: tasks.length,
@@ -733,6 +783,7 @@ export function calculateGradebook({
   const classAverage = studentsWithGrade > 0
     ? Math.round((classGlobalSum / studentsWithGrade) * 100) / 100
     : null;
+  const classAverageRounded = classAverage !== null ? Math.round(classAverage) : null;
   const passRate = studentsWithGrade > 0
     ? Math.round((studentsPassed / studentsWithGrade) * 100)
     : 0;
@@ -765,15 +816,18 @@ export function calculateGradebook({
 
   // Catálogo unificado de actividades para vistas y exportación
   const activities = [
-    ...tasks.map(t => ({
-      id: t.id,
-      key: `task:${t.id}`,
-      type: 'task',
-      title: t.title || `Tarea ${t.id}`,
-      icon: getGameIdForTask(t) ? '🕹️' : '📝',
-      isGame: Boolean(getGameIdForTask(t)),
-      gameId: getGameIdForTask(t)
-    })),
+    ...tasks.map(t => {
+      const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
+      return {
+        id: t.id,
+        key: `task:${t.id}`,
+        type: isGame ? 'game' : 'task',
+        title: t.title || `Tarea ${t.id}`,
+        icon: isGame ? '🕹️' : '📝',
+        isGame,
+        gameId: getGameIdForTask(t)
+      };
+    }),
     ...actualReviewTests.map(top => ({
       id: top.id,
       key: `test:${top.id}`,
@@ -783,15 +837,17 @@ export function calculateGradebook({
       isGame: false,
       gameId: null
     })),
-    ...subjectGames.map(game => ({
-      id: game.id,
-      key: `game:${game.id}`,
-      type: 'game',
-      title: game.name || game.title,
-      icon: game.icon || '🎮',
-      isGame: true,
-      gameId: game.id
-    }))
+    ...subjectGames
+      .filter(game => !tasks.some(t => getGameIdForTask(t) === game.id))
+      .map(game => ({
+        id: game.id,
+        key: `game:${game.id}`,
+        type: 'game',
+        title: game.name || game.title,
+        icon: game.icon || '🎮',
+        isGame: true,
+        gameId: game.id
+      }))
   ];
 
   return {
@@ -808,6 +864,7 @@ export function calculateGradebook({
       totalStudents: activeMembers.length,
       studentsWithGrade,
       classAverage,
+      classAverageRounded,
       passRate,
       criteriaToReinforce,
       totalTasksCount: tasks.length,
@@ -831,6 +888,7 @@ export function exportGradebookCSV(calculatedGradebook, mode = 'competencies') {
     // Modo 1: Competencias Específicas + Nota Global
     const header = [
       'Alumno',
+      'Grupo',
       'Correo',
       ...competencies.map(c => `"${c.code}: ${c.name.replace(/"/g, '""')}"`),
       'Nota Global',
@@ -841,6 +899,7 @@ export function exportGradebookCSV(calculatedGradebook, mode = 'competencies') {
     studentRows.forEach(sr => {
       const row = [
         `"${sr.displayName.replace(/"/g, '""')}"`,
+        `"${(sr.group || '').replace(/"/g, '""')}"`,
         `"${sr.email}"`,
         ...competencies.map(c => {
           const g = sr.compGrades[c.key]?.grade;
@@ -856,6 +915,7 @@ export function exportGradebookCSV(calculatedGradebook, mode = 'competencies') {
     // Modo 2: Criterios LOMLOE detallados
     const header = [
       'Alumno',
+      'Grupo',
       'Correo',
       ...criteriaList.map(c => `"Crit. ${c.crit}: ${(c.text || '').slice(0, 50).replace(/"/g, '""')}..."`),
       'Nota Global',
@@ -866,6 +926,7 @@ export function exportGradebookCSV(calculatedGradebook, mode = 'competencies') {
     studentRows.forEach(sr => {
       const row = [
         `"${sr.displayName.replace(/"/g, '""')}"`,
+        `"${(sr.group || '').replace(/"/g, '""')}"`,
         `"${sr.email}"`,
         ...criteriaList.map(c => {
           const g = sr.criteriaGrades[c.crit]?.grade;
@@ -891,6 +952,7 @@ export function exportGradebookCSV(calculatedGradebook, mode = 'competencies') {
 
     const header = [
       'Alumno',
+      'Grupo',
       'Correo',
       ...taskHeaders,
       ...testHeaders,
@@ -912,6 +974,7 @@ export function exportGradebookCSV(calculatedGradebook, mode = 'competencies') {
 
       const row = [
         `"${sr.displayName.replace(/"/g, '""')}"`,
+        `"${(sr.group || '').replace(/"/g, '""')}"`,
         `"${sr.email}"`,
         ...taskValues,
         ...testValues,

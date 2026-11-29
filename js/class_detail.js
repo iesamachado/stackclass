@@ -20,7 +20,8 @@ import {
   getCurriculumActivities,
   getEffectiveCriteriaMapping,
   hasCustomMapping,
-  exportCurriculumMatrixCSV
+  exportCurriculumMatrixCSV,
+  GENERIC_CRITERIA_MAPPING
 } from './common/curriculum-matrix.js';
 import { supabase } from './common/supabase-config.js';
 import {
@@ -30,7 +31,9 @@ import {
   getCriteriaForTask,
   getCriteriaForTest,
   getGameIdForTask,
-  getSubjectReviewTests
+  getSubjectReviewTests,
+  normalizeGameId,
+  getStudentNameParts
 } from './common/gradebook-calc.js';
 
 let classData = null;
@@ -411,6 +414,70 @@ async function loadTopicsTab() {
 //  TAB: ALUMNOS
 // ══════════════════════════════════════════════════════════════
 
+function getStudentGroupsMapping(classId) {
+  let groups = {};
+  const mapping = classData?.criteriaMapping || classData?.criteria_mapping;
+  if (mapping && typeof mapping === 'object' && mapping.__student_groups && typeof mapping.__student_groups === 'object') {
+    groups = { ...mapping.__student_groups };
+  }
+  try {
+    const raw = localStorage.getItem(`stackclass_student_groups_${classId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        groups = { ...parsed, ...groups };
+      }
+    }
+  } catch (_) {}
+  return groups;
+}
+
+function getStudentNameOverridesMapping(classId) {
+  let overrides = {};
+  const mapping = classData?.criteriaMapping || classData?.criteria_mapping;
+  if (mapping && typeof mapping === 'object' && mapping.__student_name_overrides && typeof mapping.__student_name_overrides === 'object') {
+    overrides = { ...mapping.__student_name_overrides };
+  }
+  try {
+    const raw = localStorage.getItem(`stackclass_student_names_${classId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        overrides = { ...parsed, ...overrides };
+      }
+    }
+  } catch (_) {}
+  return overrides;
+}
+
+function decorateMembersWithClassData(membersList, classId) {
+  if (!Array.isArray(membersList) || !classId) return membersList;
+  const groups = getStudentGroupsMapping(classId);
+  const nameOverrides = getStudentNameOverridesMapping(classId);
+
+  membersList.forEach(m => {
+    const sid = m.uid || m.id || m.student_id;
+    if (sid) {
+      if (groups[sid]) {
+        m.group = groups[sid];
+        m.studentGroup = groups[sid];
+      }
+      if (nameOverrides[sid]) {
+        const { firstName, lastName } = nameOverrides[sid];
+        if (firstName) m.firstName = firstName;
+        if (lastName) m.lastName = lastName;
+        if (firstName && lastName) {
+          const fullName = `${lastName}, ${firstName}`;
+          m.displayName = fullName;
+          m.display_name = fullName;
+          m.displayNameAnonymized = fullName;
+        }
+      }
+    }
+  });
+  return membersList;
+}
+
 async function loadStudentsTab() {
   const list = $('students-list');
   const noMsg = $('no-students');
@@ -418,6 +485,7 @@ async function loadStudentsTab() {
 
   try {
     members = await getClassMembers(classData.id);
+    decorateMembersWithClassData(members, classData.id);
 
     if (members.length === 0) {
       list.innerHTML = '';
@@ -431,9 +499,11 @@ async function loadStudentsTab() {
       members.sort((a, b) => (b.puntosTotal || 0) - (a.puntosTotal || 0));
     } else {
       members.sort((a, b) => {
-        const nameA = (a.displayNameAnonymized || a.displayName || a.name || a.email || '').toLowerCase();
-        const nameB = (b.displayNameAnonymized || b.displayName || b.name || b.email || '').toLowerCase();
-        return nameA.localeCompare(nameB);
+        const partsA = getStudentNameParts(a);
+        const partsB = getStudentNameParts(b);
+        const ln = (partsA.lastName || '').localeCompare(partsB.lastName || '', 'es', { numeric: true, sensitivity: 'base' });
+        if (ln !== 0) return ln;
+        return (partsA.firstName || '').localeCompare(partsB.firstName || '', 'es', { numeric: true, sensitivity: 'base' });
       });
     }
 
@@ -542,14 +612,17 @@ function renderStudentRow(m) {
       <div class="student-row-info">
         <strong>${escapeHtml(displayName)}</strong>
         <small style="display:block; color:var(--text-muted);">${escapeHtml(m.email || '')}</small>
-        <div style="margin-top:4px; display:flex; gap:4px;">${gremioInfo}${xpBadge}</div>
+        <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+          ${m.group ? `<span class="badge badge--muted" style="font-weight:700; background:rgba(99,102,241,0.1); color:var(--primary); font-size:0.75rem; padding:2px 6px;">Grupo ${escapeHtml(m.group)}</span>` : ''}
+          ${gremioInfo}${xpBadge}
+        </div>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:var(--space-2);">
       <span class="badge ${m.source === 'classroom' ? 'badge--accent' : 'badge--muted'}">
         ${m.source === 'classroom' ? 'Classroom' : 'Directo / PIN'}
       </span>
-      <button class="btn btn-ghost btn--sm" data-action="edit-student-name" data-student-id="${escapeHtml(sid)}" data-student-name="${escapeHtml(displayName)}" title="Editar nombre del alumno" style="padding:4px 8px;">
+      <button class="btn btn-ghost btn--sm" data-action="edit-student-name" data-student-id="${escapeHtml(sid)}" data-student-name="${escapeHtml(displayName)}" title="Editar datos del alumno (nombre, apellidos y grupo)" style="padding:4px 8px;">
         ✏️
       </button>
       <button class="btn btn-ghost btn--sm" onclick="window._showMedallas('${escapeHtml(sid)}')" title="Ver medallas" style="padding:4px 8px;">
@@ -571,12 +644,25 @@ function openEditStudentModal(studentId, currentName) {
   const modal = $('modal-edit-student');
   if (!modal) return;
 
+  const mem = (members || []).find(m => (m.uid || m.id || m.student_id) === studentId);
+  const parts = mem ? getStudentNameParts(mem) : getStudentNameParts({ displayName: currentName });
+  const groupsMapping = getStudentGroupsMapping(classData?.id);
+  const studentGroup = mem?.group || mem?.studentGroup || groupsMapping[studentId] || '';
+
   $('edit-student-id').value = studentId;
-  const input = $('edit-student-name-input');
-  input.value = currentName;
+  const firstNameInput = $('edit-student-first-name');
+  const lastNameInput = $('edit-student-last-name');
+  const groupInput = $('edit-student-group');
+
+  if (firstNameInput) firstNameInput.value = parts.firstName || '';
+  if (lastNameInput) lastNameInput.value = parts.lastName || '';
+  if (groupInput) groupInput.value = (studentGroup || '').toUpperCase();
+
   modal.classList.add('modal-backdrop--visible');
-  input.focus();
-  input.select();
+  if (firstNameInput) {
+    firstNameInput.focus();
+    firstNameInput.select();
+  }
 
   if (!editStudentListenersAttached) {
     editStudentListenersAttached = true;
@@ -590,38 +676,80 @@ function openEditStudentModal(studentId, currentName) {
     $('form-edit-student')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const sid = $('edit-student-id')?.value;
-      const newName = $('edit-student-name-input')?.value?.trim();
-      if (!sid || !newName) {
-        showToast('Error', 'El nombre no puede estar vacío.', 'error');
+      const firstName = $('edit-student-first-name')?.value?.trim();
+      const lastName = $('edit-student-last-name')?.value?.trim();
+      const rawGroup = $('edit-student-group')?.value?.trim() || '';
+      const group = rawGroup.toUpperCase();
+
+      if (!sid || !firstName || !lastName) {
+        showToast('Error', 'El nombre y los apellidos son obligatorios.', 'error');
         return;
       }
 
+      const fullName = `${lastName}, ${firstName}`;
+
       try {
-        showLoading('Actualizando nombre del alumno...');
-        await updateUserProfile(sid, { display_name: newName, display_name_anon: newName });
+        showLoading('Actualizando datos del alumno...');
+        await updateUserProfile(sid, { display_name: fullName, display_name_anon: fullName });
+
+        // Actualizar mapeo en memoria de la clase
+        if (!classData.criteriaMapping || typeof classData.criteriaMapping !== 'object') {
+          classData.criteriaMapping = {};
+        }
+        if (!classData.criteriaMapping.__student_groups) {
+          classData.criteriaMapping.__student_groups = {};
+        }
+        if (!classData.criteriaMapping.__student_name_overrides) {
+          classData.criteriaMapping.__student_name_overrides = {};
+        }
+
+        if (group) {
+          classData.criteriaMapping.__student_groups[sid] = group;
+        } else {
+          delete classData.criteriaMapping.__student_groups[sid];
+        }
+
+        classData.criteriaMapping.__student_name_overrides[sid] = { firstName, lastName };
+
+        // Persistir en Supabase via updateClass
+        await updateClass(classData.id, { criteriaMapping: classData.criteriaMapping });
+
+        // Persistir en localStorage como backup/cache
+        try {
+          localStorage.setItem(`stackclass_student_groups_${classData.id}`, JSON.stringify(classData.criteriaMapping.__student_groups));
+          localStorage.setItem(`stackclass_student_names_${classData.id}`, JSON.stringify(classData.criteriaMapping.__student_name_overrides));
+        } catch (_) {}
 
         // Actualizar en el array members local
         const mem = members.find(m => (m.uid || m.id || m.student_id) === sid);
         if (mem) {
-          mem.displayName = newName;
-          mem.display_name = newName;
-          mem.displayNameAnonymized = newName;
+          mem.firstName = firstName;
+          mem.lastName = lastName;
+          mem.group = group || null;
+          mem.studentGroup = group || null;
+          mem.displayName = fullName;
+          mem.display_name = fullName;
+          mem.displayNameAnonymized = fullName;
         }
 
         // Actualizar en gradebookData si está cargado
         if (gradebookData?.studentRows) {
           const sr = gradebookData.studentRows.find(s => s.studentId === sid);
-          if (sr) sr.displayName = newName;
+          if (sr) {
+            sr.displayName = fullName;
+            sr.group = group || null;
+            sr.nameParts = { firstName, lastName, fullName };
+          }
         }
 
         closeModal();
-        showToast('Nombre actualizado', `El alumno ahora se llama "${newName}".`, 'success');
+        showToast('Alumno actualizado', `Datos guardados: "${fullName}"${group ? ` (Grupo ${group})` : ''}.`, 'success');
         await loadStudentsTab();
         if (activeTab === 'gradebook') {
           renderGradebookTable();
         }
       } catch (err) {
-        showToast('Error', err.message || 'No se pudo actualizar el nombre.', 'error');
+        showToast('Error', err.message || 'No se pudieron actualizar los datos del alumno.', 'error');
       } finally {
         hideLoading();
       }
@@ -663,6 +791,7 @@ async function showStudentHistory(studentId, studentName) {
   modal.classList.add('modal-backdrop--visible');
 
   let timeline = [];
+  let currentProfileXP = 0;
   try {
     const { computeGameXP } = await import('./common/gamification.js');
     
@@ -788,13 +917,14 @@ async function showStudentHistory(studentId, studentName) {
     // 4. Tareas Offline
     const { data: offlineData } = await supabase.from('offline_grades').select('*')
       .in('student_id', studentIds).order('updated_at', { ascending: true });
+    const classSubject = resolveClassSubject(classData);
+    const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
     (offlineData || []).forEach(r => {
       if (r.score === null || r.score === undefined) return;
-      const classSubject = resolveClassSubject(classData);
-      const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
-      const taskObj = (currentClassroomTasks || []).find(t => t.id === r.task_id) || subjectCatalog.find(t => t.id === r.task_id) || CLASSROOM_TASKS.find(t => t.id === r.task_id);
+      const taskObj = (currentClassroomTasks || []).find(t => String(t.id || t.taskId) === String(r.task_id)) || subjectCatalog.find(t => String(t.id || t.taskId) === String(r.task_id)) || CLASSROOM_TASKS.find(t => String(t.id || t.taskId) === String(r.task_id));
       if (taskObj && isGameTask(taskObj)) return;
-      const taskName = taskObj ? taskObj.title : r.task_id;
+      const taskName = taskObj ? taskObj.title : (r.task_id ? `Tarea ${r.task_id}` : 'Tarea');
+      const xp = Math.round(Number(r.score) * 15);
       
       timeline.push({
         type: 'offline',
@@ -816,7 +946,7 @@ async function showStudentHistory(studentId, studentName) {
         const medalId = typeof medal === 'string' ? medal : (medal.id || medal.medal_id);
         const meta = (typeof medal === 'object' && medal.name) ? medal : subjectMedals.find(m => m.id === medalId);
         if (!meta && subjectMedals.length > 0) return; // Omitir medallas de otras asignaturas
-        const extraXP = medal.xp_value || MEDAL_XP[medalId] || meta?.xp || 0;
+        const extraXP = medal.xp_value || MEDAL_XP[medalId] || meta?.xp_value || meta?.xp || 0;
         timeline.push({
             type: 'medal',
             title: `🏅 Medalla: ${meta?.icon || '🏅'} ${meta?.name || medalId}`,
@@ -828,7 +958,7 @@ async function showStudentHistory(studentId, studentName) {
     });
 
     // 6. Saldo base histórico (si el usuario tenía puntos consolidados de Firebase previos)
-    const currentProfileXP = userData?.xp ?? userData?.puntosTotal ?? 0;
+    currentProfileXP = Number(userData?.xp ?? userData?.puntosTotal ?? 0);
     const activitiesSum = timeline.reduce((acc, r) => acc + (r.xp || 0), 0);
     const baseDiff = currentProfileXP - activitiesSum;
     if (baseDiff > 0) {
@@ -908,7 +1038,7 @@ async function showStudentHistory(studentId, studentName) {
         <tr style="border-top:2px solid var(--border); background:var(--surface-2); font-weight:bold;">
           <td colspan="2" style="padding:12px; text-align:left;">🏆 Total Puntos Acumulados</td>
           <td style="padding:12px; text-align:center; color:var(--primary); font-size:1.05rem;">+${totalCalculatedXP} XP</td>
-          <td style="padding:12px; font-size:0.8rem; color:var(--text-muted);">(Coincide con el ranking)</td>
+          <td style="padding:12px; font-size:0.8rem; color:var(--text-muted);">${totalCalculatedXP === currentProfileXP ? '(Coincide con el ranking)' : `(Ranking actual: ${currentProfileXP} XP)`}</td>
         </tr>
       </tfoot>
     </table>`;
@@ -2924,9 +3054,14 @@ async function loadCurriculumMatrixTab() {
       }
       try {
         showLoading();
+        const preservedGroups = classData.criteriaMapping?.__student_groups;
+        const preservedNames = classData.criteriaMapping?.__student_name_overrides;
         matrixWorkingMapping = {};
-        await updateClass(classData.id, { criteriaMapping: {} });
-        classData.criteriaMapping = {};
+        const newMapping = {};
+        if (preservedGroups) newMapping.__student_groups = preservedGroups;
+        if (preservedNames) newMapping.__student_name_overrides = preservedNames;
+        await updateClass(classData.id, { criteriaMapping: newMapping });
+        classData.criteriaMapping = newMapping;
         hideLoading();
         showToast('Restablecido', 'Programación restablecida a la genérica LOMLOE', 'success');
         updateMatrixStatusBadge();
@@ -2959,8 +3094,13 @@ async function loadCurriculumMatrixTab() {
     try {
       if (matrixAutoSaveTimeout) clearTimeout(matrixAutoSaveTimeout);
       if (!isAutoSave) showLoading();
-      await updateClass(classData.id, { criteriaMapping: matrixWorkingMapping });
-      classData.criteriaMapping = { ...matrixWorkingMapping };
+      const preservedGroups = classData.criteriaMapping?.__student_groups;
+      const preservedNames = classData.criteriaMapping?.__student_name_overrides;
+      const mappingToSave = { ...matrixWorkingMapping };
+      if (preservedGroups) mappingToSave.__student_groups = preservedGroups;
+      if (preservedNames) mappingToSave.__student_name_overrides = preservedNames;
+      await updateClass(classData.id, { criteriaMapping: mappingToSave });
+      classData.criteriaMapping = mappingToSave;
       if (!isAutoSave) {
         hideLoading();
         showToast('Guardado', 'Matriz de criterios guardada correctamente', 'success');
@@ -2985,6 +3125,9 @@ let gradebookData = null;
 let gradebookView = 'competencies'; // 'competencies' | 'criteria' | 'tasks'
 let gradebookSearchQuery = '';
 let gradebookStatusFilter = 'all'; // 'all' | 'passed' | 'failed' | 'pending'
+let gradebookGroupFilter = 'all'; // 'all' | <group letter> | '_none_'
+let gradebookTaskTypeFilter = 'all'; // 'all' | 'offline' | 'games'
+let gradebookSortBy = 'apellido-asc'; // 'apellido-asc' | 'apellido-desc' | 'nombre-asc' | 'nombre-desc' | 'nota-desc' | 'nota-asc'
 let gradebookControlsAttached = false;
 
 async function loadGradebookTab() {
@@ -3001,6 +3144,7 @@ async function loadGradebookTab() {
     if (!members || members.length === 0) {
       members = await getClassMembers(classData.id);
     }
+    decorateMembersWithClassData(members, classData.id);
 
     const classSubject = resolveClassSubject(classData);
     const classLevel = classSubject === 'tic2'
@@ -3047,24 +3191,80 @@ async function loadGradebookTab() {
       offlineTasksConfig[data.taskId] = data;
     });
 
-    // En el cuaderno docente de una clase, solo deben aparecer las tareas offline
-    // que están visibles para los alumnos (is_active === true) y NO sean juegos de la plataforma
+    // En el cuaderno docente de una clase, deben aparecer tanto las tareas offline activas
+    // como las tareas de juegos activas (habilitadas en el aula, con retos asignados o activadas)
     const catalogTasks = (currentClassroomTasks && currentClassroomTasks.length > 0)
       ? currentClassroomTasks
       : await getClassroomTasks(classSubject);
 
-    const tasks = catalogTasks
-      .filter(t => (!t.subjectId || t.subjectId === classSubject) && !isGameTask(t) && offlineTasksConfig[t.id]?.isActive === true)
-      .map(t => {
+    // Identificar juegos activos de la clase
+    const enabledGames = new Set((classData.enabledGames || []).map(normalizeGameId));
+    const assignedGameIds = new Set((assignments || []).map(a => normalizeGameId(a.gameId || a.game_id)).filter(Boolean));
+    const activeGameIds = new Set([...enabledGames, ...assignedGameIds]);
+
+    const tasks = [];
+    const addedGameIds = new Set();
+
+    // 1. Tareas del catálogo oficial (offline activas y juegos activos)
+    catalogTasks
+      .filter(t => !t.subjectId || t.subjectId === classSubject)
+      .forEach(t => {
+        const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
         const cfg = offlineTasksConfig[t.id];
-        return {
-          ...t,
-          title: cfg?.customTitle || t.title,
-          description: cfg?.customDescription || t.description,
-          rubric: cfg?.rubric || t.rubric || t.customRubric || OFFLINE_RUBRIC,
-          customRubric: cfg?.rubric || t.customRubric || OFFLINE_RUBRIC
-        };
+        const isOfflineConfigActive = cfg?.isActive === true || cfg?.is_active === true;
+
+        if (!isGame) {
+          // Tarea offline: debe estar activa en la configuración del aula
+          if (isOfflineConfigActive) {
+            tasks.push({
+              ...t,
+              title: cfg?.customTitle || t.title,
+              description: cfg?.customDescription || t.description,
+              rubric: cfg?.rubric || t.rubric || t.customRubric || OFFLINE_RUBRIC,
+              customRubric: cfg?.rubric || t.customRubric || OFFLINE_RUBRIC,
+              isGame: false
+            });
+          }
+        } else {
+          // Tarea de juego: activa si el juego está habilitado en clase, tiene reto asignado o está activo en config
+          const gameId = getGameIdForTask(t);
+          const isGameActive = isOfflineConfigActive || (gameId && activeGameIds.has(gameId));
+          if (isGameActive) {
+            const asg = (assignments || []).find(a => normalizeGameId(a.gameId || a.game_id) === gameId);
+            tasks.push({
+              ...t,
+              title: cfg?.customTitle || asg?.title || t.title,
+              description: cfg?.customDescription || asg?.description || t.description,
+              rubric: cfg?.rubric || t.rubric || t.customRubric || OFFLINE_RUBRIC,
+              customRubric: cfg?.rubric || t.customRubric || OFFLINE_RUBRIC,
+              isGame: true,
+              gameId: gameId || t.gameId
+            });
+            if (gameId) addedGameIds.add(gameId);
+          }
+        }
       });
+
+    // 2. Incluir minijuegos activos de la clase que no tengan tarea predefinida en catalogTasks (ej. kanban_hero en TIC2)
+    activeGameIds.forEach(gid => {
+      if (!addedGameIds.has(gid)) {
+        const asg = (assignments || []).find(a => normalizeGameId(a.gameId || a.game_id) === gid);
+        const gameDef = GAMES[gid] || { name: gid, icon: '🎮' };
+        const mappingCrits = (GENERIC_CRITERIA_MAPPING[classSubject]?.[classLevel]?.[`game:${gid}`] || []).join(', ');
+        tasks.push({
+          id: asg ? `asg_${asg.id}` : `game_${gid}`,
+          taskId: asg ? `asg_${asg.id}` : `game_${gid}`,
+          subjectId: classSubject,
+          title: asg?.title || (gameDef.name ? `Juego: ${gameDef.name}` : `Juego ${gid}`),
+          description: asg?.description || gameDef.description || 'Juego educativo online de la plataforma',
+          block: '🎮',
+          crit: mappingCrits,
+          isGame: true,
+          gameId: gid
+        });
+        addedGameIds.add(gid);
+      }
+    });
 
     const offlineGrades = {};
     (offlineGradesList || []).forEach(data => {
@@ -3129,7 +3329,8 @@ function updateGradebookKPIs(data) {
   const qualBadgeEl = $('gb-stat-qualitative-badge');
   if (avgEl && qualBadgeEl) {
     if (stats.classAverage !== null) {
-      avgEl.textContent = stats.classAverage.toFixed(2);
+      const avgRounded = stats.classAverageRounded ?? Math.round(stats.classAverage);
+      avgEl.innerHTML = `${stats.classAverage.toFixed(2)} <span style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); opacity:0.85;" title="Media redondeada sin decimales">(${avgRounded})</span>`;
       const q = getQualitativeGrade(stats.classAverage);
       qualBadgeEl.textContent = `${q.label} (${q.code})`;
       qualBadgeEl.className = `badge ${q.badgeClass}`;
@@ -3215,6 +3416,37 @@ function renderGradebookTable() {
 
   const { studentRows, competencies, criteriaList, tasks } = gradebookData;
 
+  // Sincronizar y rellenar dinámicamente selector de grupos/subclases
+  const groupSelect = $('gradebook-filter-group');
+  if (groupSelect && studentRows) {
+    const availableGroups = Array.from(
+      new Set(
+        studentRows
+          .map(sr => (sr.group || '').trim().toUpperCase())
+          .filter(Boolean)
+      )
+    ).sort();
+
+    const hasUngrouped = studentRows.some(sr => !sr.group || !sr.group.trim());
+
+    const currentVal = gradebookGroupFilter;
+    let optionsHtml = '<option value="all">Todos los grupos</option>';
+    availableGroups.forEach(grp => {
+      optionsHtml += `<option value="${escapeHtml(grp)}" ${currentVal === grp ? 'selected' : ''}>Grupo ${escapeHtml(grp)}</option>`;
+    });
+    if (availableGroups.length > 0 && hasUngrouped) {
+      optionsHtml += `<option value="_none_" ${currentVal === '_none_' ? 'selected' : ''}>Sin grupo asignado</option>`;
+    }
+
+    groupSelect.innerHTML = optionsHtml;
+    if (currentVal !== 'all' && currentVal !== '_none_' && !availableGroups.includes(currentVal)) {
+      gradebookGroupFilter = 'all';
+      groupSelect.value = 'all';
+    } else {
+      groupSelect.value = gradebookGroupFilter;
+    }
+  }
+
   // Filtrado de alumnos
   let filtered = studentRows.filter(sr => {
     if (gradebookSearchQuery) {
@@ -3224,13 +3456,22 @@ function renderGradebookTable() {
       if (!matchName && !matchEmail) return false;
     }
     if (gradebookStatusFilter === 'passed') {
-      return sr.globalGrade !== null && sr.globalGrade >= 5.0;
+      if (sr.globalGrade === null || sr.globalGrade < 5.0) return false;
     }
     if (gradebookStatusFilter === 'failed') {
-      return sr.globalGrade !== null && sr.globalGrade < 5.0;
+      if (sr.globalGrade === null || sr.globalGrade >= 5.0) return false;
     }
     if (gradebookStatusFilter === 'pending') {
-      return sr.globalGrade === null;
+      if (sr.globalGrade !== null) return false;
+    }
+    if (gradebookGroupFilter !== 'all') {
+      if (gradebookGroupFilter === '_none_') {
+        if (sr.group && sr.group.trim()) return false;
+      } else {
+        if ((sr.group || '').trim().toUpperCase() !== gradebookGroupFilter.toUpperCase()) {
+          return false;
+        }
+      }
     }
     return true;
   });
@@ -3244,11 +3485,78 @@ function renderGradebookTable() {
     $('btn-gb-clear-filters')?.addEventListener('click', () => {
       gradebookSearchQuery = '';
       gradebookStatusFilter = 'all';
+      gradebookGroupFilter = 'all';
+      gradebookTaskTypeFilter = 'all';
+      gradebookSortBy = 'apellido-asc';
       if ($('gradebook-search')) $('gradebook-search').value = '';
       if ($('gradebook-filter-status')) $('gradebook-filter-status').value = 'all';
+      if ($('gradebook-filter-group')) $('gradebook-filter-group').value = 'all';
+      if ($('gradebook-filter-task-type')) $('gradebook-filter-task-type').value = 'all';
+      if ($('gradebook-sort-by')) $('gradebook-sort-by').value = 'apellido-asc';
       renderGradebookTable();
     });
     return;
+  }
+
+  // Sincronizar selector de ordenación en barra de filtros
+  if ($('gradebook-sort-by')) {
+    $('gradebook-sort-by').value = gradebookSortBy;
+  }
+
+  // Ordenación de alumnos
+  filtered.sort((a, b) => {
+    const partsA = a.nameParts || getStudentNameParts(a);
+    const partsB = b.nameParts || getStudentNameParts(b);
+
+    const compareStrings = (s1, s2) => {
+      const v1 = (s1 || '').trim();
+      const v2 = (s2 || '').trim();
+      const res = v1.localeCompare(v2, 'es', { numeric: true, sensitivity: 'base' });
+      return res !== 0 ? res : v1.localeCompare(v2, 'es', { numeric: true });
+    };
+
+    if (gradebookSortBy === 'nombre-asc') {
+      const res = compareStrings(partsA.firstName, partsB.firstName);
+      return res !== 0 ? res : compareStrings(partsA.lastName, partsB.lastName);
+    }
+    if (gradebookSortBy === 'nombre-desc') {
+      const res = compareStrings(partsB.firstName, partsA.firstName);
+      return res !== 0 ? res : compareStrings(partsB.lastName, partsA.lastName);
+    }
+    if (gradebookSortBy === 'apellido-desc') {
+      const res = compareStrings(partsB.lastName, partsA.lastName);
+      return res !== 0 ? res : compareStrings(partsB.firstName, partsA.firstName);
+    }
+    if (gradebookSortBy === 'nota-desc') {
+      if (a.globalGrade === null && b.globalGrade === null) {
+        return compareStrings(partsA.lastName, partsB.lastName);
+      }
+      if (a.globalGrade === null) return 1;
+      if (b.globalGrade === null) return -1;
+      if (b.globalGrade !== a.globalGrade) {
+        return b.globalGrade - a.globalGrade;
+      }
+      return compareStrings(partsA.lastName, partsB.lastName);
+    }
+    if (gradebookSortBy === 'nota-asc') {
+      if (a.globalGrade === null && b.globalGrade === null) {
+        return compareStrings(partsA.lastName, partsB.lastName);
+      }
+      if (a.globalGrade === null) return 1;
+      if (b.globalGrade === null) return -1;
+      if (a.globalGrade !== b.globalGrade) {
+        return a.globalGrade - b.globalGrade;
+      }
+      return compareStrings(partsA.lastName, partsB.lastName);
+    }
+    // Default: 'apellido-asc'
+    const res = compareStrings(partsA.lastName, partsB.lastName);
+    return res !== 0 ? res : compareStrings(partsA.firstName, partsB.firstName);
+  });
+
+  const taskTypeWrap = $('gradebook-task-type-filter-wrap');
+  if (taskTypeWrap) {
+    taskTypeWrap.style.display = (gradebookView === 'tasks') ? 'flex' : 'none';
   }
 
   const isCompetencies = gradebookView === 'competencies';
@@ -3260,8 +3568,39 @@ function renderGradebookTable() {
 
   let html = `<table class="gradebook-table ${isCompetencies ? 'gradebook-table--competencies' : ''}"><thead><tr>`;
 
-  // Columna 1 fija: Alumno
-  html += `<th class="gb-col-student">Alumno (${filtered.length})</th>`;
+  // Columna 1 fija: Alumno (con indicador interactivo de orden)
+  const studentSortBadge = gradebookSortBy.startsWith('apellido')
+    ? (gradebookSortBy === 'apellido-asc' ? 'Apellidos ▲' : 'Apellidos ▼')
+    : (gradebookSortBy.startsWith('nombre')
+      ? (gradebookSortBy === 'nombre-asc' ? 'Nombre ▲' : 'Nombre ▼')
+      : '⇅');
+
+  html += `
+    <th class="gb-col-student" id="th-sort-student" style="cursor:pointer; user-select:none;" title="Haz clic para alternar ordenación por Apellidos / Nombre">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <span>Alumno (${filtered.length})</span>
+        <span style="font-size:0.75rem; font-weight:700; color:var(--primary); background:rgba(99,102,241,0.08); padding:2px 6px; border-radius:4px;">${escapeHtml(studentSortBadge)}</span>
+      </div>
+    </th>`;
+
+  // Variables para resolución de criterios en cabecera
+  const classSubject = resolveClassSubject(classData);
+  const classLevel = classSubject === 'tic2'
+    ? '2'
+    : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
+  const rawMapping = classData.criteriaMapping || classData.criteria_mapping || null;
+  const criteriaMapping = getEffectiveCriteriaMapping(classSubject, classLevel, rawMapping);
+
+  const displayedTasks = tasks.filter(t => {
+    const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
+    if (gradebookTaskTypeFilter === 'offline') return !isGame;
+    if (gradebookTaskTypeFilter === 'games') return isGame;
+    return true;
+  });
+
+  const displayedTests = (gradebookTaskTypeFilter === 'offline' || gradebookTaskTypeFilter === 'games')
+    ? []
+    : (gradebookData.reviewTests || []);
 
   if (gradebookView === 'competencies') {
     // Columnas de Competencias Específicas
@@ -3287,37 +3626,61 @@ function renderGradebookTable() {
         </th>`;
     });
   } else {
-    // Columnas de Tareas offline
-    tasks.forEach(t => {
+    // Columnas de Tareas (Offline y Juegos)
+    displayedTasks.forEach(t => {
       const isGame = isGameTask(t) || Boolean(getGameIdForTask(t));
+      const crits = getCriteriaForTask(t, criteriaMapping);
+      const critText = crits.length > 0 ? crits.join(', ') : (t.crit || '');
+      const critBadge = critText ? `Crit. ${critText}` : '';
       html += `
-        <th title="${escapeHtml(t.title || `Tarea ${t.id}`)}">
+        <th title="${escapeHtml((t.title || `Tarea ${t.id}`) + (critBadge ? ` (${critBadge})` : ''))}">
           <div style="font-size:0.68rem; text-transform:uppercase; font-weight:700; color:${isGame ? '#e11d48' : '#059669'};">
             ${isGame ? '🕹️ Juego' : '📝 Tarea Offline'}
           </div>
           <div style="font-size:0.8rem; font-weight:600; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
             ${escapeHtml(t.title || `Tarea ${t.id}`)}
           </div>
+          ${critBadge ? `
+            <div style="font-size:0.7rem; color:var(--primary); font-weight:700; margin-top:2px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(critBadge)}">
+              ${escapeHtml(critBadge)}
+            </div>` : ''}
         </th>`;
     });
     // Columnas de Tests de Repaso
-    (gradebookData.reviewTests || []).forEach(top => {
+    displayedTests.forEach(top => {
+      const crits = getCriteriaForTest(top.id, criteriaMapping);
+      const critText = crits.length > 0 ? crits.join(', ') : '';
+      const critBadge = critText ? `Crit. ${critText}` : '';
       html += `
-        <th title="Test de Repaso: ${escapeHtml(top.title || top.name)} (Se evalúa SIEMPRE el último intento)">
+        <th title="Test de Repaso: ${escapeHtml(top.title || top.name)}${critBadge ? ` (${critBadge})` : ''} (Se evalúa SIEMPRE el último intento)">
           <div style="font-size:0.68rem; text-transform:uppercase; font-weight:700; color:#2563eb;">
             📖 Test Repaso
           </div>
           <div style="font-size:0.8rem; font-weight:600; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
             ${escapeHtml(top.title || top.name)}
           </div>
+          ${critBadge ? `
+            <div style="font-size:0.7rem; color:#2563eb; font-weight:700; margin-top:2px; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(critBadge)}">
+              ${escapeHtml(critBadge)}
+            </div>` : ''}
         </th>`;
     });
     html += `<th style="text-align:center;">% Completadas</th>`;
   }
 
+  const gradeSortBadge = gradebookSortBy.startsWith('nota')
+    ? (gradebookSortBy === 'nota-desc' ? '▼' : '▲')
+    : '⇅';
+
   // Columnas finales fijas: Nota Global LOMLOE y Calificación
   html += `
-    <th class="gb-col-global">Nota Global</th>
+    <th class="gb-col-global" id="th-sort-global-grade" style="cursor:pointer; user-select:none;" title="Haz clic para alternar ordenación por Nota Global">
+      <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
+        <span>Nota Global</span>
+        <span style="font-size:0.75rem; font-weight:700; color:var(--primary); background:rgba(99,102,241,0.08); padding:1px 5px; border-radius:4px;">${gradeSortBadge}</span>
+      </div>
+      <div style="font-size:0.7rem; font-weight:600; opacity:0.8;">(Dec. / Red.)</div>
+    </th>
     <th class="gb-col-global">Calificación</th>
   </tr></thead><tbody>`;
 
@@ -3331,8 +3694,9 @@ function renderGradebookTable() {
         <div style="display:flex; align-items:center; gap:10px;">
           <img src="${escapeHtml(sr.photoURL)}" alt="" style="width:32px; height:32px; border-radius:50%; background:#eee;">
           <div>
-            <div style="color:var(--text-primary); font-weight:bold; display:flex; align-items:center; gap:6px;">
+            <div style="color:var(--text-primary); font-weight:bold; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span>${escapeHtml(sr.displayName)}</span>
+              ${sr.group ? `<span class="badge badge--muted" style="font-size:0.7rem; font-weight:700; background:rgba(99,102,241,0.1); color:var(--primary); padding:1px 5px; border-radius:3px;" title="Grupo / Subclase ${escapeHtml(sr.group)}">Grupo ${escapeHtml(sr.group)}</span>` : ''}
               <span style="font-size:0.75rem; color:var(--text-muted); opacity:0.8;">👁️</span>
             </div>
             <small style="color:var(--text-muted); font-size:0.75rem; display:block; max-width:180px; overflow:hidden; text-overflow:ellipsis;">
@@ -3367,16 +3731,20 @@ function renderGradebookTable() {
         );
       });
     } else {
-      tasks.forEach(t => {
+      displayedTasks.forEach(t => {
         const tg = sr.taskGrades[t.id];
         const val = tg?.grade;
         let tooltip = tg?.feedback || (val !== null ? 'Calificada' : 'Sin entregar');
-        if (tg?.isGame && tg?.gameScoreInfo) {
-          tooltip = `${tg.feedback || 'Partida de juego'} (${tg.gameScoreInfo})`;
+        if (tg?.isGame) {
+          if (tg?.gameScoreInfo) {
+            tooltip = `${tg.feedback || 'Partida de juego'} (${tg.gameScoreInfo})`;
+          } else if (val === null) {
+            tooltip = 'Sin partidas registradas';
+          }
         }
         html += renderGradeCell(val, tooltip);
       });
-      (gradebookData.reviewTests || []).forEach(top => {
+      displayedTests.forEach(top => {
         const tstg = sr.testGrades[top.id];
         const val = tstg?.grade;
         let tooltip = 'Sin realizar';
@@ -3398,10 +3766,11 @@ function renderGradebookTable() {
     // Nota Global y Badge
     if (sr.globalGrade !== null) {
       const q = sr.qualitative;
+      const rounded = sr.globalGradeRounded ?? Math.round(sr.globalGrade);
       html += `
-        <td class="gb-col-global" style="font-size:1.05rem;">
-          <span class="gb-badge-grade ${getGradeBadgeClass(sr.globalGrade)}">
-            ${sr.globalGrade.toFixed(2)}
+        <td class="gb-col-global" style="font-size:1.05rem; white-space:nowrap;">
+          <span class="gb-badge-grade ${getGradeBadgeClass(sr.globalGrade)}" title="Nota decimal media: ${sr.globalGrade.toFixed(2)} | Nota redondeada sin decimales: ${rounded}">
+            ${sr.globalGrade.toFixed(2)} <span style="font-size:0.85em; font-weight:800; opacity:0.85; margin-left:3px;">(${rounded})</span>
           </span>
         </td>
         <td class="gb-col-global">
@@ -3452,13 +3821,35 @@ function renderGradebookTable() {
   });
 
   // Eventos de clic en celdas de Alumno para abrir Ficha de Evolución completa
-  container.querySelectorAll('.gb-col-student').forEach(td => {
+  container.querySelectorAll('tbody td.gb-col-student').forEach(td => {
     td.addEventListener('click', (e) => {
       e.stopPropagation();
       const row = td.closest('.gb-student-row');
       const sid = row?.dataset?.studentId;
       if (sid) openStudentEvolutionModal(sid);
     });
+  });
+
+  // Evento de clic en cabecera de Alumno para alternar ordenación
+  container.querySelector('#th-sort-student')?.addEventListener('click', () => {
+    if (gradebookSortBy === 'apellido-asc') {
+      gradebookSortBy = 'apellido-desc';
+    } else if (gradebookSortBy === 'apellido-desc') {
+      gradebookSortBy = 'nombre-asc';
+    } else if (gradebookSortBy === 'nombre-asc') {
+      gradebookSortBy = 'nombre-desc';
+    } else {
+      gradebookSortBy = 'apellido-asc';
+    }
+    if ($('gradebook-sort-by')) $('gradebook-sort-by').value = gradebookSortBy;
+    renderGradebookTable();
+  });
+
+  // Evento de clic en cabecera de Nota Global para alternar ordenación por nota
+  container.querySelector('#th-sort-global-grade')?.addEventListener('click', () => {
+    gradebookSortBy = (gradebookSortBy === 'nota-desc') ? 'nota-asc' : 'nota-desc';
+    if ($('gradebook-sort-by')) $('gradebook-sort-by').value = gradebookSortBy;
+    renderGradebookTable();
   });
 }
 
@@ -3472,11 +3863,14 @@ function openStudentEvolutionModal(studentId) {
 
   // Header info
   $('m-evo-avatar').src = sr.photoURL;
-  $('m-evo-name').textContent = sr.displayName;
+  $('m-evo-name').innerHTML = `${escapeHtml(sr.displayName)}${sr.group ? ` <span class="badge badge--muted" style="font-size:0.75rem; font-weight:700; background:rgba(99,102,241,0.1); color:var(--primary); padding:2px 6px;">Grupo ${escapeHtml(sr.group)}</span>` : ''}`;
   $('m-evo-email').textContent = sr.email || 'Alumno de la clase';
 
   const q = sr.qualitative;
-  $('m-evo-global-grade').textContent = sr.globalGrade !== null ? sr.globalGrade.toFixed(2) : '—';
+  const rounded = sr.globalGradeRounded ?? Math.round(sr.globalGrade);
+  $('m-evo-global-grade').innerHTML = sr.globalGrade !== null
+    ? `${sr.globalGrade.toFixed(2)} <span style="font-size:0.95rem; font-weight:700; color:var(--text-secondary); opacity:0.85;" title="Nota redondeada sin decimales">(${rounded})</span>`
+    : '—';
   $('m-evo-qualitative-badge').textContent = `${q.label} (${q.code})`;
   $('m-evo-qualitative-badge').className = `badge ${q.badgeClass}`;
 
@@ -3554,13 +3948,15 @@ function openStudentEvolutionModal(studentId) {
 
   // Desglose de Actividades (Tareas de aula, juegos y tests de repaso)
   const tasksTbody = $('m-evo-tasks-tbody');
-  const classSubject = classData.subject_id || classData.subjectId || 'cyr';
-  const classLevel = classSubject === 'tic2' ? '2' : '1';
+  const classSubject = resolveClassSubject(classData);
+  const classLevel = classSubject === 'tic2'
+    ? '2'
+    : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
   const rawMapping = classData.criteriaMapping || classData.criteria_mapping || null;
   const criteriaMapping = getEffectiveCriteriaMapping(classSubject, classLevel, rawMapping);
 
   const taskRowsHtml = gradebookData.tasks.length === 0
-    ? `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">No hay tareas offline visibles para los alumnos en esta clase</td></tr>`
+    ? `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">No hay tareas offline ni tareas de juegos activas en esta clase</td></tr>`
     : gradebookData.tasks.map(t => {
     const tg = sr.taskGrades[t.id];
     const val = tg?.grade;
@@ -3632,7 +4028,7 @@ function openStudentEvolutionModal(studentId) {
         </td>
         <td style="color:var(--text-secondary); font-size:0.8rem;">
           ${hasGrade 
-            ? `Último intento: ${escapeHtml(dateStr)} (${tstg.attemptsCount} intento${tstg.attemptsCount > 1 ? 's' : ''})` 
+            ? `Último intento: ${escapeHtml(dateStr)} (${tstg.attemptsCount} intento${tstg.attemptsCount > 1 ? 's' : ''})${val < 5 ? ' · <span style="color:#b45309; font-weight:600;">No computa en criterios (&lt; 5)</span>' : ''}` 
             : '<span style="color:var(--text-muted); font-style:italic;">Sin intentos registrados</span>'}
         </td>
       </tr>`;
@@ -3670,10 +4066,28 @@ function attachGradebookControls() {
     renderGradebookTable();
   });
 
+  // Filtro de grupo / clase
+  $('gradebook-filter-group')?.addEventListener('change', (e) => {
+    gradebookGroupFilter = e.target.value;
+    renderGradebookTable();
+  });
+
+  // Filtro tipo de actividad (offline vs juegos)
+  $('gradebook-filter-task-type')?.addEventListener('change', (e) => {
+    gradebookTaskTypeFilter = e.target.value;
+    renderGradebookTable();
+  });
+
+  // Selector de ordenación de alumnos
+  $('gradebook-sort-by')?.addEventListener('change', (e) => {
+    gradebookSortBy = e.target.value;
+    renderGradebookTable();
+  });
+
   // Exportar CSV
   $('btn-gradebook-export-csv')?.addEventListener('click', () => {
     if (!gradebookData) return;
-    const classSubject = classData.subject_id || classData.subjectId || 'cyr';
+    const classSubject = resolveClassSubject(classData);
     const csv = exportGradebookCSV(gradebookData, gradebookView);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -3830,7 +4244,7 @@ function openCriterionBreakdownModal(studentId, crit, fromCompKey = null) {
     }
   }
 
-  $('m-bd-footer-note').textContent = `ℹ️ La nota del criterio se calcula como la media de las actividades evaluadas (${crg.evaluatedActivitiesCount || 0} de ${crg.totalLinkedActivitiesCount || 0}).`;
+  $('m-bd-footer-note').textContent = `ℹ️ La nota del criterio se calcula como la media de las actividades evaluadas (${crg.evaluatedActivitiesCount || 0} de ${crg.totalLinkedActivitiesCount || 0}). Los tests de repaso con nota menor que 5 no computan en la media.`;
 
   const activities = crg.allLinkedActivities || [];
   let activitiesHtml = '';
@@ -3845,11 +4259,17 @@ function openCriterionBreakdownModal(studentId, crit, fromCompKey = null) {
   } else {
     activitiesHtml = activities.map(act => {
       const actHasGrade = act.grade !== null && act.grade !== undefined;
-      const gradeClass = actHasGrade ? getGradeBadgeClass(act.grade) : 'gb-badge--empty';
+      const isExcluded = Boolean(act.excludedFromAverage);
+      const gradeClass = actHasGrade 
+        ? (isExcluded ? 'gb-badge--empty' : getGradeBadgeClass(act.grade)) 
+        : 'gb-badge--empty';
       const gradeText = actHasGrade ? act.grade.toFixed(2) : '—';
       let typeBadge = '';
       if (act.type === 'test') {
         typeBadge = '<span class="badge" style="background:#dbeafe; color:#1d4ed8; font-size:0.7rem;">📖 Test Repaso</span>';
+        if (isExcluded) {
+          typeBadge += ' <span class="badge" style="background:#fef3c7; color:#92400e; font-size:0.65rem; border:1px solid #fde68a;">No computa (&lt; 5)</span>';
+        }
       } else if (act.type === 'game') {
         typeBadge = '<span class="badge" style="background:#fce7f3; color:#be185d; font-size:0.7rem;">🎮 Minijuego Online</span>';
       } else {
@@ -3857,7 +4277,7 @@ function openCriterionBreakdownModal(studentId, crit, fromCompKey = null) {
       }
 
       return `
-        <div class="gb-activity-item">
+        <div class="gb-activity-item" ${isExcluded ? 'style="opacity:0.65; background:#fffbeb;"' : ''}>
           <div class="gb-activity-left">
             <span class="gb-activity-icon">${act.icon || '📌'}</span>
             <div>

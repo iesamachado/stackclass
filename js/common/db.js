@@ -1694,20 +1694,26 @@ export async function getClassroomTasks(subjectId) {
       .order('task_id', { ascending: true });
 
     if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map(d => ({
-        id: d.task_id,
-        taskId: d.task_id,
-        subjectId: d.subject_id,
-        title: d.title,
-        description: d.description,
-        block: d.block,
-        crit: d.crit,
-        rubric: d.rubric,
-        customRubric: d.rubric,
-        maxScore: d.max_score ? parseFloat(d.max_score) : 10,
-        sortOrder: d.sort_order,
-        isGame: isGameTask(d)
-      }));
+      return data.map(d => {
+        const isGame = (d.is_game !== undefined && d.is_game !== null)
+          ? Boolean(d.is_game)
+          : Boolean(d.game_id || (d.task_id && String(d.task_id).toLowerCase().startsWith('game_')));
+        return {
+          id: d.task_id,
+          taskId: d.task_id,
+          subjectId: d.subject_id,
+          title: d.title,
+          description: d.description,
+          block: d.block,
+          crit: d.crit,
+          rubric: d.rubric,
+          customRubric: d.rubric,
+          maxScore: d.max_score ? parseFloat(d.max_score) : 10,
+          sortOrder: d.sort_order,
+          isGame: isGame,
+          gameId: d.game_id || null
+        };
+      });
     }
   } catch (err) {
     console.warn('Error fetching classroom_tasks from Supabase, falling back to local tasks:', err);
@@ -1723,7 +1729,8 @@ export async function getClassroomTasks(subjectId) {
     customRubric: t.customRubric || OFFLINE_RUBRIC,
     maxScore: (t.customRubric || OFFLINE_RUBRIC).reduce((acc, crit) => acc + Math.max(...crit.levels.map(l => l.points || 0), 0), 0) || 10,
     sortOrder: idx,
-    isGame: isGameTask(t)
+    isGame: Boolean(t.isGame),
+    gameId: t.gameId || null
   }));
 }
 
@@ -1741,13 +1748,19 @@ export async function getOfflineTasksConfig(classId) {
     customTitle: d.custom_title,
     customDescription: d.custom_description,
     rubric: d.rubric,
-    customRubric: d.rubric
+    customRubric: d.rubric,
+    isGame: d.is_game === true,
+    gameId: d.game_id || null
   }));
 }
 
 export async function upsertOfflineTaskConfig(classId, taskId, updates) {
   // offline_tasks table uses (class_id, task_id) as unique constraint
   const dbUpdates = {};
+  if ('isGame' in updates) dbUpdates.is_game = updates.isGame;
+  if ('is_game' in updates) dbUpdates.is_game = updates.is_game;
+  if ('gameId' in updates) dbUpdates.game_id = updates.gameId;
+  if ('game_id' in updates) dbUpdates.game_id = updates.game_id;
   if ('isActive' in updates) dbUpdates.is_active = updates.isActive;
   if ('rubricPublished' in updates) dbUpdates.rubric_published = updates.rubricPublished;
   if ('gradesPublished' in updates) dbUpdates.grades_published = updates.gradesPublished;

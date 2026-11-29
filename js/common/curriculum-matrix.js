@@ -225,7 +225,7 @@ export function hasCustomMapping(classData) {
   if (!classData) return false;
   const mapping = classData.criteriaMapping || classData.criteria_mapping;
   if (!mapping || typeof mapping !== 'object') return false;
-  return Object.keys(mapping).length > 0;
+  return Object.keys(mapping).some(k => !k.startsWith('__') && Array.isArray(mapping[k]));
 }
 
 // ──────────────────────────────────────────────────────────────────────

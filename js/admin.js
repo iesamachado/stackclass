@@ -379,6 +379,9 @@ function setupEvents(user) {
       for (const uid of Object.keys(userXP)) {
         let curXP = userXP[uid];
         const medals = userMedals[uid] || new Set();
+        // Limpiar medallas de progresión previas para reevaluarlas con el XP real y la asignatura correcta
+        const PROGRESSION_MEDAL_IDS = ['novato', 'aprendiz', 'veterano', 'maestro_xp', 'cibernauta', 'leyenda'];
+        PROGRESSION_MEDAL_IDS.forEach(mId => medals.delete(mId));
         const sub = userSubject[uid];
 
         if (sub === 'tic2') {
@@ -392,6 +395,8 @@ function setupEvents(user) {
           if (curXP >= 2000) medals.add('aprendiz');
           if (curXP >= 5000) medals.add('veterano');
           if (curXP >= 15000) medals.add('maestro_xp');
+          if (curXP >= 30000) medals.add('cibernauta');
+          if (curXP >= 100000) medals.add('leyenda');
         }
 
         let medalsXP = 0;

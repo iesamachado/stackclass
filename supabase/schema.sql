@@ -226,6 +226,8 @@ CREATE TABLE IF NOT EXISTS classroom_tasks (
   rubric JSONB,
   max_score NUMERIC(5,2) DEFAULT 10,
   sort_order INT DEFAULT 0,
+  is_game BOOLEAN DEFAULT false,
+  game_id TEXT DEFAULT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE (subject_id, task_id)
@@ -247,6 +249,8 @@ CREATE TABLE IF NOT EXISTS offline_tasks (
   due_date TEXT DEFAULT '',
   custom_title TEXT,
   custom_description TEXT,
+  is_game BOOLEAN DEFAULT false,
+  game_id TEXT DEFAULT NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE (class_id, task_id)
@@ -791,6 +795,7 @@ DECLARE
   v_hour INTEGER;
   v_minute INTEGER;
   v_dow INTEGER;
+  v_student_subject TEXT;
 BEGIN
   -- Obtener usuario actual con bloqueo para concurrencia segura
   SELECT * INTO v_user FROM users WHERE id = p_student_id FOR UPDATE;
@@ -807,30 +812,60 @@ BEGIN
   v_minute := EXTRACT(MINUTE FROM now() AT TIME ZONE 'Europe/Madrid');
   v_dow := EXTRACT(DOW FROM now() AT TIME ZONE 'Europe/Madrid'); -- 0 = Domingo, 6 = Sábado
 
-  -- A) MEDALLAS DE PROGRESIÓN POR XP
-  IF v_new_xp >= 500 AND NOT ('novato' = ANY(v_current_logros)) THEN
-    v_new_logros := array_append(v_new_logros, 'novato');
-    v_medal_xp_bonus := v_medal_xp_bonus + 100;
+  -- Determinar asignatura del alumno (TIC2 vs CyR)
+  SELECT COALESCE(c.subject_id, 'cyr') INTO v_student_subject
+  FROM class_members cm
+  JOIN classes c ON cm.class_id = c.id
+  WHERE cm.student_id = p_student_id
+  LIMIT 1;
+
+  IF v_student_subject IS NULL THEN
+    v_student_subject := 'cyr';
   END IF;
-  IF v_new_xp >= 2000 AND NOT ('aprendiz' = ANY(v_current_logros)) THEN
-    v_new_logros := array_append(v_new_logros, 'aprendiz');
-    v_medal_xp_bonus := v_medal_xp_bonus + 200;
-  END IF;
-  IF v_new_xp >= 5000 AND NOT ('veterano' = ANY(v_current_logros)) THEN
-    v_new_logros := array_append(v_new_logros, 'veterano');
-    v_medal_xp_bonus := v_medal_xp_bonus + 500;
-  END IF;
-  IF v_new_xp >= 15000 AND NOT ('maestro_xp' = ANY(v_current_logros)) THEN
-    v_new_logros := array_append(v_new_logros, 'maestro_xp');
-    v_medal_xp_bonus := v_medal_xp_bonus + 1000;
-  END IF;
-  IF v_new_xp >= 30000 AND NOT ('cibernauta' = ANY(v_current_logros)) THEN
-    v_new_logros := array_append(v_new_logros, 'cibernauta');
-    v_medal_xp_bonus := v_medal_xp_bonus + 1500;
-  END IF;
-  IF v_new_xp >= 100000 AND NOT ('leyenda' = ANY(v_current_logros)) THEN
-    v_new_logros := array_append(v_new_logros, 'leyenda');
-    v_medal_xp_bonus := v_medal_xp_bonus + 2000;
+
+  -- A) MEDALLAS DE PROGRESIÓN POR XP SEGÚN ASIGNATURA
+  IF v_student_subject = 'tic2' THEN
+    IF v_new_xp >= 3500 AND NOT ('novato' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'novato');
+      v_medal_xp_bonus := v_medal_xp_bonus + 100;
+    END IF;
+    IF v_new_xp >= 12000 AND NOT ('aprendiz' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'aprendiz');
+      v_medal_xp_bonus := v_medal_xp_bonus + 200;
+    END IF;
+    IF v_new_xp >= 35000 AND NOT ('veterano' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'veterano');
+      v_medal_xp_bonus := v_medal_xp_bonus + 500;
+    END IF;
+    IF v_new_xp >= 100000 AND NOT ('leyenda' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'leyenda');
+      v_medal_xp_bonus := v_medal_xp_bonus + 2000;
+    END IF;
+  ELSE
+    IF v_new_xp >= 500 AND NOT ('novato' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'novato');
+      v_medal_xp_bonus := v_medal_xp_bonus + 100;
+    END IF;
+    IF v_new_xp >= 2000 AND NOT ('aprendiz' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'aprendiz');
+      v_medal_xp_bonus := v_medal_xp_bonus + 200;
+    END IF;
+    IF v_new_xp >= 5000 AND NOT ('veterano' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'veterano');
+      v_medal_xp_bonus := v_medal_xp_bonus + 500;
+    END IF;
+    IF v_new_xp >= 15000 AND NOT ('maestro_xp' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'maestro_xp');
+      v_medal_xp_bonus := v_medal_xp_bonus + 1000;
+    END IF;
+    IF v_new_xp >= 30000 AND NOT ('cibernauta' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'cibernauta');
+      v_medal_xp_bonus := v_medal_xp_bonus + 1500;
+    END IF;
+    IF v_new_xp >= 100000 AND NOT ('leyenda' = ANY(v_current_logros)) THEN
+      v_new_logros := array_append(v_new_logros, 'leyenda');
+      v_medal_xp_bonus := v_medal_xp_bonus + 2000;
+    END IF;
   END IF;
 
   -- B) MEDALLAS DE TIEMPO (Saludables)

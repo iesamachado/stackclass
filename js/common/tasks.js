@@ -15,33 +15,18 @@ export const OFFLINE_RUBRIC = [
   { id: "profundidad", title: "10. Nivel de Detalle", desc: "Profundidad en las respuestas y esfuerzo destacable.", levels: [ { points: 0, desc: "Nada" }, { points: 0.5, desc: "A medias" }, { points: 1, desc: "Perfecto" } ] }
 ];
 
-import { TASK_1_DEFAULT_RUBRIC } from './rubric.js';
+import { TASK_1_DEFAULT_RUBRIC, TASK_4_WORDPRESS_RUBRIC } from './rubric.js';
 
-export const TASK_TO_GAME_MAP = {
-  // CyR (1º ESO)
-  '4':  'mecanoclass',
-  '5':  'trivial',
-  '16': 'moon',
-  '17': 'helados',
-  '24': 'arenabots',
-  '25': 'cybersmith',
-  '27': 'appflow',
-  '34': 'asimov',
-  '38': 'rompecodigos',
-  '39': 'netdefender',
-  // TIC2 (2º Bachillerato)
-  'Game_CC':   'cc_trivial',
-  'Game_Cert': 'cert_arcade',
-  'Game_Hex':  'hex_invaders'
-};
+// Obsoleto: los juegos se identifican desde la BBDD con is_game y game_id
+export const TASK_TO_GAME_MAP = {};
 
 export function isGameTask(task) {
   if (!task) return false;
-  if (task.isGame === true) return true;
+  if (task.isGame === true || task.is_game === true) return true;
+  if (task.isGame === false || task.is_game === false) return false;
   if (task.gameId || task.game_id) return true;
   const tid = String(task.id || task.taskId || task.task_id || '').trim();
-  if (TASK_TO_GAME_MAP[tid]) return true;
-  if (tid.toLowerCase().startsWith('game_')) return true;
+  if (tid.toLowerCase().startsWith('game_') || tid.toLowerCase().startsWith('game-')) return true;
   if (task.title && task.title.toLowerCase().startsWith('juego:')) return true;
   return false;
 }
@@ -80,10 +65,11 @@ export const TIC2_CLASSROOM_TASKS = [
   },
   {
     "id": "4",
-    "title": "Desarrollo de la Web Oficial de la Cadena",
+    "title": "Web del Podcast en WordPress (WordPress.com)",
     "block": "B",
     "crit": "3.1, 2.2",
-    "description": "Un programa líder de audiencia necesita una plataforma digital a su altura. Desarrollad la web oficial de vuestro podcast usando WordPress.com (plan gratuito).\n\n⚠️ REQUISITOS TÉCNICOS Y DE CONTENIDO:\n1. **Páginas y Entradas:** Debéis crear tanto Páginas estáticas (ej. 'Sobre nosotros') como Entradas de blog organizadas obligatoriamente por **Categorías**.\n2. **Redacción:** Cada miembro del equipo debe redactar y publicar al menos **2 entradas distintas** sobre la temática del podcast.\n3. **Identidad Visual:** Diseñad un Logotipo Horizontal para la cabecera de la web y un Logotipo Cuadrado para los perfiles de redes sociales.\n4. **Estructura:** Menú de navegación claro, iconos enlazados a vuestras redes sociales, y dejad un espacio/página reservado para incrustar el reproductor del podcast en el futuro.\n5. **Permisos de Redacción:** Añadid a todos los miembros y al Director ([correo de tu profesor/a]) como usuarios con permisos de escritura. Esto es vital para que quede registrado el autor real de cada entrada.\n6. **Visibilidad:** La web debe ser 100% PÚBLICA. Comprobad que se puede navegar por ella abriéndola en una ventana de incógnito.\n\nENTREGABLE: Entregad la URL pública del WordPress (si subís un documento con la URL, nombradlo EXACTAMENTE ApellidosNombre_Tarea4.pdf). ¡Cualquier enlace roto baja la audiencia!\n\n⚠️ PRIVACIDAD: Se evaluará que **ningún miembro del equipo aparezca con su nombre completo** en la web pública y que la web tenga una **Política de Privacidad** básica.\n\n📌 Criterios a evaluar: CE 3.1 y CE 2.2."
+    "description": "Un programa líder de audiencia necesita una plataforma digital a su altura. Desarrollad la web oficial de vuestro podcast usando WordPress.com (plan gratuito).\n\n⚠️ REQUISITOS TÉCNICOS Y DE CONTENIDO:\n1. **Diseño personalizado:** Seleccionad y adaptad un tema acorde a la temática del programa. Es obligatorio traducir o eliminar partes y textos demo en inglés.\n2. **Logo adecuado:** Diseñad e integrad un logotipo propio y de calidad para la cadena/podcast en la web.\n3. **Cabecera y Pie de página:** Cabecera con menú de navegación funcional e intuitivo y pie de página completo (redes, derechos, enlaces útiles).\n4. **Redacción por miembros:** Cada miembro del equipo debe redactar y publicar al menos 2 entradas distintas sobre la temática del podcast, quedando registrada su autoría individual.\n5. **Estructura de las entradas:** Cada post debe tener párrafos bien estructurados, imagen destacada representativa y categorías temáticas asignadas.\n6. **Páginas estáticas:** Cread y enlazad en el menú páginas esenciales como 'Acerca de nosotros / del programa' y 'Contacto'.\n7. **Permisos y roles:** Añadid a todos los miembros y al profesor/a con permisos correctos en WordPress (roles de edición y supervisión).\n\nENTREGABLE: Entregad la URL pública del WordPress (si subís un documento con la URL, nombradlo EXACTAMENTE ApellidosNombre_Tarea4.pdf). Comprobad que la web es 100% pública abriéndola en modo incógnito.\n\n⚠️ PRIVACIDAD: Se evaluará que ningún miembro del equipo aparezca con su nombre completo en la web pública y que la web cuente con una Política de Privacidad básica.\n\n📌 Criterios a evaluar: CE 3.1 y CE 2.2.",
+    "customRubric": TASK_4_WORDPRESS_RUBRIC
   },
   {
     "id": "5",
@@ -731,17 +717,18 @@ En este juego aprenderás a identificar y contrarrestar ataques cibernéticos en
 ];
 
 export const CLASSROOM_TASKS_BY_SUBJECT = {
-  tic2: TIC2_CLASSROOM_TASKS,
-  cyr: CYR_CLASSROOM_TASKS
+  tic2: TIC2_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'tic2', isGame: Boolean(t.isGame), gameId: t.gameId || null })),
+  cyr: CYR_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'cyr', isGame: Boolean(t.isGame), gameId: t.gameId || null }))
 };
 
 export function getClassroomTasks(subjectId) {
-  return CLASSROOM_TASKS_BY_SUBJECT[subjectId] || [];
+  const norm = subjectId === 'tic2' ? 'tic2' : 'cyr';
+  return CLASSROOM_TASKS_BY_SUBJECT[norm] || [];
 }
 
 // Por compatibilidad con código que importa CLASSROOM_TASKS directamente
 // Provee todos los items marcados o filtrables
 export const CLASSROOM_TASKS = [
-  ...TIC2_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'tic2' })),
-  ...CYR_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'cyr' }))
+  ...CLASSROOM_TASKS_BY_SUBJECT.tic2,
+  ...CLASSROOM_TASKS_BY_SUBJECT.cyr
 ];

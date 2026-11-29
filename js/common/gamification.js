@@ -422,7 +422,13 @@ async function _evaluarMedallasAutomaticas(userId, newXP, currentLogros, subject
   const logrosSet = new Set(currentLogros.map(l => typeof l === 'string' ? l : l.id));
   const nuevas = [];
 
-  const xpThresholds = [
+  const isTic2 = String(subjectId || '').toLowerCase().includes('tic');
+  const xpThresholds = isTic2 ? [
+    { id: 'novato',     pts: 3500 },
+    { id: 'aprendiz',   pts: 12000 },
+    { id: 'veterano',   pts: 35000 },
+    { id: 'leyenda',    pts: 100000 }
+  ] : [
     { id: 'novato',     pts: 500 },
     { id: 'aprendiz',   pts: 2000 },
     { id: 'veterano',   pts: 5000 },

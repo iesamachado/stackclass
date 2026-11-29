@@ -109,6 +109,93 @@ export const TASK_1_DEFAULT_RUBRIC = [
   }
 ];
 
+export const TASK_4_WORDPRESS_RUBRIC = [
+  {
+    id: "diseno",
+    title: "1. Diseño personalizado (Tema y traducción)",
+    desc: "Tema modificado y adaptado a la temática del podcast. Se han traducido, sustituido o eliminado los textos y widgets demo en inglés.",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Tema totalmente personalizado y coherente; sin partes en inglés ni contenido demo." },
+      { points: 0.75, desc: "Bien: Tema personalizado y atractivo; algún detalle mínimo en inglés o residual." },
+      { points: 0.5, desc: "Puede mejorar: Personalización básica o conserva varios textos en inglés y bloques demo." },
+      { points: 0.25, desc: "Regular / Mal: Apenas modificado respecto a la plantilla inicial; abundante contenido en inglés." },
+      { points: 0.0, desc: "No realizado: Sin personalización ni trabajo sobre el tema." }
+    ]
+  },
+  {
+    id: "logo",
+    title: "2. Logo adecuado",
+    desc: "Logotipo representativo del podcast/cadena, con buena calidad visual y correctamente integrado en la cabecera.",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Logo original, nítido, representativo y perfectamente integrado en la cabecera." },
+      { points: 0.75, desc: "Bien: Logo adecuado y visible, con buena calidad gráfica aunque con margen de integración." },
+      { points: 0.5, desc: "Puede mejorar: Logo genérico, poco visible o con resolución mejorable." },
+      { points: 0.25, desc: "Regular / Mal: Imagen de baja calidad, pixelada o poco apropiada." },
+      { points: 0.0, desc: "No realizado: No se incluye logotipo." }
+    ]
+  },
+  {
+    id: "cabecera_pie",
+    title: "3. Cabecera y pie de página",
+    desc: "Cabecera con menú de navegación funcional e intuitivo. Pie de página configurado con información relevante (redes, derechos, enlaces útiles).",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Cabecera y pie completos, navegación clara sin enlaces rotos ni contenido demo." },
+      { points: 0.75, desc: "Bien: Cabecera y pie operativos con navegación clara; algún pequeño detalle por pulir." },
+      { points: 0.5, desc: "Puede mejorar: Menú confuso o pie de página con widgets demo sin configurar." },
+      { points: 0.25, desc: "Regular / Mal: Menú roto o incompleto; pie de página descuidado o vacío." },
+      { points: 0.0, desc: "No realizado: Sin cabecera ni pie configurados." }
+    ]
+  },
+  {
+    id: "posts_miembros",
+    title: "4. 2 posts por cada miembro del equipo",
+    desc: "Cada miembro del equipo redacta y publica al menos 2 entradas originales sobre la temática del podcast, reflejándose su autoría individual.",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Todos los miembros han publicado al menos 2 entradas con su autoría individual identificada." },
+      { points: 0.75, desc: "Bien: Casi todos los miembros han publicado 2 entradas (o falta 1 entrada en el total del equipo)." },
+      { points: 0.5, desc: "Puede mejorar: Solo parte del equipo ha publicado o faltan varias entradas para el mínimo." },
+      { points: 0.25, desc: "Regular / Mal: Muy pocas entradas publicadas o sin autoría identificable de los miembros." },
+      { points: 0.0, desc: "No realizado: No se han publicado entradas." }
+    ]
+  },
+  {
+    id: "estructura_post",
+    title: "5. Estructura de posts (Párrafos, imagen destacada y categoría)",
+    desc: "Cada entrada cuenta con párrafos bien estructurados, imagen destacada representativa y asignación a una categoría temática.",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Todas las entradas tienen párrafos legibles, imagen destacada cuidada y categorías asignadas." },
+      { points: 0.75, desc: "Bien: La mayoría de entradas cumplen con párrafos, imágenes y categorías con algún descuido puntual." },
+      { points: 0.5, desc: "Puede mejorar: Faltan imágenes destacadas, categorías sin organizar (ej. 'Uncategorized') o textos en bloque." },
+      { points: 0.25, desc: "Regular / Mal: Entradas sin estructura, sin imágenes y sin categorizar." },
+      { points: 0.0, desc: "No realizado: Estructura inexistente en las entradas." }
+    ]
+  },
+  {
+    id: "paginas_estaticas",
+    title: "6. Páginas de contacto, acerca de...",
+    desc: "Páginas estáticas esenciales creadas y enlazadas en el menú: 'Acerca de' (presentación del equipo y del podcast) y 'Contacto' (formulario o vías de contacto).",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Páginas 'Acerca de' y 'Contacto' completas, redactadas, útiles y enlazadas en el menú." },
+      { points: 0.75, desc: "Bien: Ambas páginas creadas y enlazadas, aunque con contenido susceptible de ampliación." },
+      { points: 0.5, desc: "Puede mejorar: Solo se ha creado una de las páginas o el contenido es muy escaso/demo." },
+      { points: 0.25, desc: "Regular / Mal: Páginas con textos genéricos de plantilla sin personalizar." },
+      { points: 0.0, desc: "No realizado: No se han creado páginas estáticas." }
+    ]
+  },
+  {
+    id: "permisos",
+    title: "7. Permisos correctos en WordPress",
+    desc: "Todos los miembros del equipo disponen de cuenta y rol adecuado en WordPress (Editor/Autor) y el profesor ha sido invitado para supervisión.",
+    levels: [
+      { points: 1.0, desc: "Muy Bien: Todos los miembros y el docente invitados con roles y permisos adecuados." },
+      { points: 0.75, desc: "Bien: Miembros añadidos pero algún rol inadecuado o falta la invitación al docente." },
+      { points: 0.5, desc: "Puede mejorar: Cuentas compartidas o permisos desconfigurados entre los integrantes." },
+      { points: 0.25, desc: "Regular / Mal: Permisos incorrectos que dificultan la supervisión o autoría." },
+      { points: 0.0, desc: "No realizado: Sin configuración de usuarios ni permisos." }
+    ]
+  }
+];
+
 /**
  * Resuelve la rúbrica activa según prioridad:
  * 1. Rúbrica personalizada guardada en la clase (config.customRubric)
