@@ -264,6 +264,14 @@ export const GAMES = {
     icon: '🔐', type: 'live',
     gamePath: 'games/cyr/rompecodigos/index.html',
     color: '#ff6b35', colorDark: '#c44a1a'
+  },
+  pokeblockly: {
+    id: 'pokeblockly', subjectId: 'cyr',
+    name: 'PokéCode',
+    description: 'Programa por bloques en la Región Kanto-Code y completa tu Pokédex.',
+    icon: '🔴', type: 'programming',
+    gamePath: 'games/cyr/pokeblockly/index.html',
+    color: '#e3350d', colorDark: '#b71c1c'
   }
 };
 
@@ -271,7 +279,7 @@ export const GAMES = {
 export const DEFAULT_GAMES = {
   tic2: ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders'],
   cyr:  ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith',
-         'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos']
+         'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly']
 };
 
 // ──────────────────────────────────────────────────────────────────────
@@ -295,7 +303,8 @@ export const GAMES_CRITERIA_MAPPING = {
   mecanoclass:   { '1º ESO': 'CYR.1.1 / CYR.6.1 (Computación física y hábitos digitales)' },
   moon:          { '1º ESO': 'CYR.1.3 (Estructuras de control y programación)' },
   netdefender:   { '1º ESO': 'CYR.6.4 (Seguridad activa y defensa de redes)' },
-  rompecodigos:  { '1º ESO': 'CYR.6.1 / CYR.6.4 (Criptografía y conductas seguras)' }
+  rompecodigos:  { '1º ESO': 'CYR.6.1 / CYR.6.4 (Criptografía y conductas seguras)' },
+  pokeblockly:   { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos y programación por bloques)' }
 };
 
 export const TIC2_EVALUATION_DATA = {

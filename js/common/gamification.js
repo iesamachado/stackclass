@@ -26,12 +26,20 @@ export const DEFAULT_CYR_GUILDS = [
   { id: 'terminator', subject_id: 'cyr', name: 'La Orden Terminator', icon: '💀', color: '#607d8b', image: 'img/gremios/terminator.png', desc: 'Imparables, determinados y forjados en acero. Como el T-800, no conocen el abandono.' }
 ];
 
+export const DEFAULT_POKEBLOCKLY_MEDALS = [
+  { id: 'pokeblockly_roca',     subject_id: 'cyr', name: 'Medalla Roca',     desc: 'Completa los niveles de secuencias básicas en PokéCode (Niveles 1-2).', description: 'Completa los niveles de secuencias básicas en PokéCode (Niveles 1-2).', icon: '🪨', xp_value: 50,  public: true },
+  { id: 'pokeblockly_cascada',  subject_id: 'cyr', name: 'Medalla Cascada',  desc: 'Domina los bucles Repetir en PokéCode (Niveles 3-4).',                  description: 'Domina los bucles Repetir en PokéCode (Niveles 3-4).',                  icon: '💧', xp_value: 75,  public: true },
+  { id: 'pokeblockly_trueno',   subject_id: 'cyr', name: 'Medalla Trueno',   desc: 'Domina los condicionales Si / Si-No y sensores en PokéCode (Niveles 5-6).', description: 'Domina los condicionales Si / Si-No y sensores en PokéCode (Niveles 5-6).', icon: '⚡', xp_value: 100, public: true },
+  { id: 'pokeblockly_arcoiris', subject_id: 'cyr', name: 'Medalla Arcoíris', desc: 'Supera laberintos con bucles Mientras en PokéCode (Niveles 7-8).',      description: 'Supera laberintos con bucles Mientras en PokéCode (Niveles 7-8).',      icon: '🌈', xp_value: 125, public: true },
+  { id: 'pokeblockly_maestro',  subject_id: 'cyr', name: 'Maestro PokéCode', desc: 'Completa toda la Pokédex y supera la Liga PokéCode (Niveles 1-10).',    description: 'Completa toda la Pokédex y supera la Liga PokéCode (Niveles 1-10).',    icon: '🏆', xp_value: 250, public: true }
+];
+
 export const LEAGUES = [];
 export const GAME_XP_CONFIG = {};
-export const MEDALS_CATALOG = [];
+export const MEDALS_CATALOG = [...DEFAULT_POKEBLOCKLY_MEDALS];
 export const TIC2_MEDALS_CATALOG = [];
-export const CYR_MEDALS_CATALOG = [];
-export const MEDAL_XP = {};
+export const CYR_MEDALS_CATALOG = [...DEFAULT_POKEBLOCKLY_MEDALS];
+export const MEDAL_XP = Object.fromEntries(DEFAULT_POKEBLOCKLY_MEDALS.map(m => [m.id, m.xp_value]));
 export const GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS, ...DEFAULT_CYR_GUILDS];
 export const TIC2_GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS];
 export const CYR_GUILDS_CATALOG = [...DEFAULT_CYR_GUILDS];
@@ -83,6 +91,9 @@ export async function loadGameXPConfigs() {
   } catch (err) {
     console.error('Error cargando configs de XP por juego desde la BBDD:', err);
   }
+  if (!GAME_XP_CONFIG['pokeblockly']) {
+    GAME_XP_CONFIG['pokeblockly'] = { maxRef: 1000, base: 100 };
+  }
   if (!GAME_XP_CONFIG['default']) {
     GAME_XP_CONFIG['default'] = { maxRef: 100, base: 70 };
   }
@@ -117,6 +128,16 @@ export async function loadMedals(subjectId = null) {
             MEDAL_XP[m.id] = Number(m.xp_value) || 0;
           }
         });
+
+        // Asegurar medallas de PokéCode si aún no se ha ejecutado el seed SQL en Supabase
+        DEFAULT_POKEBLOCKLY_MEDALS.forEach(pm => {
+          if (!MEDALS_CATALOG.some(m => m.id === pm.id)) {
+            MEDALS_CATALOG.push(pm);
+            CYR_MEDALS_CATALOG.push(pm);
+            MEDAL_XP[pm.id] = pm.xp_value;
+          }
+        });
+
         return MEDALS_CATALOG;
       } else {
         return list.map(m => ({
@@ -396,15 +417,9 @@ export async function awardMedal(userId, medalId, subjectId = null) {
   if (hasMedal) return { success: false, alreadyHad: true };
 
   const medal = getMedalById(medalId, subjectId || profile.subject_id);
-  const medalEntry = medal ? {
-    id: medal.id,
-    name: medal.name,
-    icon: medal.icon,
-    desc: medal.description || medal.desc,
-    fecha: new Date().toISOString()
-  } : medalId;
-
-  const newLogros = [...logros, medalEntry];
+  // users.logros en PostgreSQL es TEXT[] (array de IDs de medalla)
+  const normalizedLogros = logros.map(m => (typeof m === 'string' ? m : (m?.id || String(m))));
+  const newLogros = [...normalizedLogros, medalId];
   const medalXP = (medal && medal.xp_value) ? medal.xp_value : (MEDAL_XP[medalId] || 0);
 
   const updates = { logros: newLogros };

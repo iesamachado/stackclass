@@ -75,6 +75,7 @@ export const GENERIC_CRITERIA_MAPPING = {
       'game:moon':         ['1.3'],
       'game:netdefender':  ['6.4'],
       'game:rompecodigos': ['6.1', '6.4'],
+      'game:pokeblockly':  ['1.3', '2.1'],
 
       // 📖 Tests de repaso Temario CyR
       'test:block1': ['1.1'],

@@ -750,6 +750,7 @@ BEGIN
     WHEN 'hex_invaders' THEN v_base := 100; v_max_ref := 1000;
     WHEN 'kanban_hero'  THEN v_base := 100; v_max_ref := 200;
     WHEN 'databreach'   THEN v_base := 100; v_max_ref := 5;
+    WHEN 'pokeblockly'  THEN v_base := 100; v_max_ref := 1000;
     ELSE                     v_base := 70;  v_max_ref := 100;
   END CASE;
 
@@ -1099,6 +1100,23 @@ BEGIN
       END IF;
       IF p_score >= 100 AND NOT ('sabiondo' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'sabiondo'); v_medal_xp_bonus := v_medal_xp_bonus + 100;
+      END IF;
+    -- PokéCode (PokéBlockly)
+    ELSIF p_event_id = 'pokeblockly' THEN
+      IF p_score >= 150 AND NOT ('pokeblockly_roca' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_roca'); v_medal_xp_bonus := v_medal_xp_bonus + 50;
+      END IF;
+      IF p_score >= 300 AND NOT ('pokeblockly_cascada' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_cascada'); v_medal_xp_bonus := v_medal_xp_bonus + 75;
+      END IF;
+      IF p_score >= 500 AND NOT ('pokeblockly_trueno' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_trueno'); v_medal_xp_bonus := v_medal_xp_bonus + 100;
+      END IF;
+      IF p_score >= 700 AND NOT ('pokeblockly_arcoiris' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_arcoiris'); v_medal_xp_bonus := v_medal_xp_bonus + 125;
+      END IF;
+      IF p_score >= 900 AND NOT ('pokeblockly_maestro' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_maestro'); v_medal_xp_bonus := v_medal_xp_bonus + 250;
       END IF;
     END IF;
 

@@ -432,7 +432,7 @@ export async function createClass(teacherId, arg1, arg2, arg3, arg4) {
 
   const defaultGames = subjectId === 'tic2'
     ? ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders']
-    : ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith', 'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos'];
+    : ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith', 'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly'];
 
   const defaultTopics = subjectId === 'tic2'
     ? ['topic_kanban', 'topic_drive', 'topic_multimedia', 'topic_cms', 'topic_cyber', 'topic_html', 'topic_js', 'topic_js_adv']

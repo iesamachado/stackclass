@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PokéCode 🔴 | Programación por Bloques — StackClass</title>
+  <meta name="description" content="Aprende secuencias, bucles, condicionales y funciones programando por bloques en la Región Kanto-Code y completa tu Pokédex.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23E3350D' stroke='%23000' stroke-width='8'/><path d='M6 50 H94 A44 44 0 0 1 6 50 Z' fill='%23FFF' stroke='%23000' stroke-width='8'/><circle cx='50' cy='50' r='14' fill='%23FFF' stroke='%23000' stroke-width='8'/></svg>">
+
+  <!-- Estilos globales StackClass -->
+  <link rel="stylesheet" href="../../../css/common/design-system.css">
+  <link rel="stylesheet" href="../../../css/common/reset.css">
+  <link rel="stylesheet" href="../../../css/common/layout.css">
+  <link rel="stylesheet" href="../../../css/common/components.css">
+  <!-- Estilos propios de PokéCode -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Google Blockly oficial vía CDN (con idioma español) -->
+  <script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/es.js"></script>
+</head>
+<body class="page-pokecode">
+  <!-- Cabecera Global de StackClass -->
+  <div id="app-header"></div>
+
+  <!-- Sub-barra HUD de PokéCode -->
+  <section class="poke-topbar" aria-label="Panel del juego PokéCode">
+    <div class="poke-brand">
+      <div class="pokeball-logo" aria-hidden="true"></div>
+      <div class="poke-brand-text">
+        <h1>PokéCode · Kanto-Code</h1>
+        <small>Programación por bloques estilo Blockly Games</small>
+      </div>
+    </div>
+
+    <div class="poke-hud-actions">
+      <span class="poke-hud-pill poke-hud-pill--xp" title="Tu XP total en StackClass">⚡ <span id="hud-user-xp">0 XP</span></span>
+      <span class="poke-hud-pill" title="Puntuación acumulada en PokéCode">🏆 <span id="hud-score-val">0 pts</span></span>
+
+      <button type="button" class="poke-btn poke-btn--yellow" id="btn-open-map">
+        🗺️ Mapa de Región
+      </button>
+
+      <button type="button" class="poke-btn poke-btn--dark" id="btn-open-pokedex">
+        📖 Pokédex
+        <span class="pill-count" id="pokedex-count-badge">0/10</span>
+        <span class="pill-count" id="badges-count-badge" title="Medallas desbloqueadas">0/5</span>
+      </button>
+
+      <button type="button" class="poke-btn poke-btn--green" id="btn-save-class" title="Registrar tu puntuación actual en el cuaderno de tu clase">
+        💾 Guardar en Clase
+      </button>
+    </div>
+  </section>
+
+  <!-- Pantalla Dividida: Izquierda Canvas Pokémon | Derecha Google Blockly -->
+  <main class="poke-workspace-shell">
+
+    <!-- PANEL IZQUIERDO: Escenario Visual y Controles -->
+    <section class="poke-stage-panel" aria-label="Escenario Pokémon y controles">
+      <header class="level-header-card">
+        <div class="level-meta">
+          <div class="level-tags">
+            <span class="level-num-badge" id="level-badge-num">Nivel 1 / 10</span>
+            <span class="level-zone-tag" id="level-zone-tag">🪨 Ruta 1 · Secuencias</span>
+          </div>
+          <h2 id="level-title">Pueblo Paleta</h2>
+          <p id="level-subtitle">Primeros pasos con secuencias</p>
+        </div>
+
+        <div class="target-pokemon-box">
+          <img id="target-pokemon-sprite" src="" alt="Pokémon objetivo">
+          <div>
+            <strong id="target-pokemon-name">#025 Pikachu</strong>
+            <span class="target-status is-wild" id="target-caught-tag">🎯 Salvaje</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="canvas-frame">
+        <div class="canvas-screen-wrap">
+          <canvas id="poke-canvas" aria-label="Tablero interactivo de la ruta Pokémon"></canvas>
+        </div>
+        <div class="canvas-legend">
+          <div class="legend-items">
+            <span>🟨 Camino</span>
+            <span>🌿 Hierba alta (pasable)</span>
+            <span>💧 Agua / 🪨 Roca (obstáculo)</span>
+          </div>
+          <span>Flecha amarilla = Dirección</span>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="controls-row">
+          <button type="button" class="poke-btn poke-btn--green poke-btn--run" id="btn-run">
+            ▶ Ejecutar
+          </button>
+          <button type="button" class="poke-btn poke-btn--blue" id="btn-step" title="Ejecuta una sola instrucción cada vez">
+            ⏭ Paso a paso
+          </button>
+          <button type="button" class="poke-btn" id="btn-reset" title="Devolver al entrenador al inicio">
+            ↺ Reiniciar
+          </button>
+        </div>
+
+        <div class="controls-row" style="justify-content: space-between;">
+          <label class="speed-control" for="speed-select">
+            <span>Velocidad:</span>
+            <select id="speed-select">
+              <option value="520">🐢 Lento</option>
+              <option value="280" selected>🏃 Normal</option>
+              <option value="110">⚡ Turbo</option>
+            </select>
+          </label>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="poke-btn poke-btn--yellow" id="btn-hint">
+              💡 Pista
+            </button>
+            <button type="button" class="poke-btn" id="btn-mute" title="Silenciar sonido">
+              🔊
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback-banner feedback--info" id="feedback-banner" role="status" aria-live="polite">
+        🎯 Misión: Conecta tus bloques y pulsa Ejecutar para capturar al Pokémon.
+      </div>
+    </section>
+
+    <!-- PANEL DERECHO: Área de Trabajo de Google Blockly -->
+    <section class="poke-editor-panel" aria-label="Editor de bloques Google Blockly">
+      <div class="editor-toolbar">
+        <div class="editor-toolbar-left">
+          <span class="editor-title">🧩 Bloques PokéCode</span>
+          <span class="block-counter-pill" id="block-counter-pill">
+            <span>Bloques:</span>
+            <span id="blocks-used-text">0 / 5 óptimos</span>
+          </span>
+        </div>
+        <div class="editor-toolbar-right">
+          <button type="button" class="poke-btn" id="btn-clear-blocks" title="Limpiar todos los bloques de este nivel">
+            🧹 Limpiar bloques
+          </button>
+        </div>
+      </div>
+
+      <div id="blockly-div"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: Mapa de Región Kanto-Code -->
+  <div class="poke-modal-backdrop" id="modal-map" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="poke-modal">
+      <div class="poke-modal-header poke-modal-header--blue">
+        <h3 id="map-modal-title">🗺️ Mapa de la Región Kanto-Code</h3>
+        <button type="button" class="poke-modal-close" data-close-modal="modal-map" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="poke-modal-body">
+        <div class="region-map-canvas">
+          <svg class="region-map-lines" id="region-map-lines" aria-hidden="true"></svg>
+          <div id="region-map-nodes"></div>
+        </div>
+        <div class="region-zones-legend" id="region-zones-legend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Pokédex Integrada + Estuche de Medallas -->
+  <div class="poke-modal-backdrop" id="modal-pokedex" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pokedex-modal-title">
+    <div class="poke-modal">
+      <div class="poke-modal-header">
+        <h3 id="pokedex-modal-title">📖 Pokédex de Kanto-Code</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="poke-hud-pill poke-hud-pill--xp" id="pokedex-progress-text">0 / 10 capturados</span>
+          <button type="button" class="poke-modal-close" data-close-modal="modal-pokedex" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <div class="poke-modal-body">
+        <h4 class="pokedex-section-title">🎖️ Estuche de Medallas de Gimnasio</h4>
+        <div class="pokedex-badges-case" id="pokedex-badges-case"></div>
+
+        <h4 class="pokedex-section-title">🐾 Pokémon Registrados</h4>
+        <div class="pokedex-grid" id="pokedex-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Victoria y Captura -->
+  <div class="poke-modal-backdrop" id="modal-victory" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="vic-title">
+    <div class="poke-modal poke-modal--compact">
+      <div class="poke-modal-header poke-modal-header--gold">
+        <h3 id="vic-title">¡Pokémon Capturado!</h3>
+        <button type="button" class="poke-modal-close" data-close-modal="modal-victory" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="poke-modal-body victory-body">
+        <div class="vic-sprite-stage">
+          <img id="vic-sprite" src="" alt="Pokémon capturado">
+        </div>
+        <strong id="vic-dex-label" style="font-size:1.05rem;">#025 · Pikachu</strong>
+        <div class="vic-stats" id="vic-stats"></div>
+        <div id="vic-badges" style="width:100%; display:none;"></div>
+        <p id="vic-tip" style="margin:0; font-size:0.86rem; color:var(--text-secondary);"></p>
+        <div class="vic-actions">
+          <button type="button" class="poke-btn" id="btn-vic-replay">↺ Repetir nivel</button>
+          <button type="button" class="poke-btn poke-btn--green" id="btn-vic-next">Siguiente Nivel →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie de página unificado StackClass -->
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener noreferrer" class="footer-license-link" title="Licencia Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional">
+        <img src="../../../img/cc-by-nc-sa.svg" alt="CC BY-NC-SA 4.0" class="cc-logo-svg" width="80" height="20">
+        <span>CC BY-NC-SA 4.0</span>
+      </a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a href="../../../privacidad.html" class="footer-link">Privacidad y Condiciones de uso</a>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
