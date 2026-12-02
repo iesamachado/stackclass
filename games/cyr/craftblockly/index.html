@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CraftCode ⛏️ | Programación Avanzada Minecraft — StackClass</title>
+  <meta name="description" content="50 niveles avanzados de programación por bloques estilo Minecraft: mina bloques, tiende puentes sobre lava, recoge diamantes y derrota al Dragón del End.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='8' width='84' height='84' rx='10' fill='%238B5A2B' stroke='%23000' stroke-width='8'/><rect x='8' y='8' width='84' height='30' rx='6' fill='%235D9C3E' stroke='%23000' stroke-width='8'/></svg>">
+
+  <!-- Tipografía pixel-art legible estilo Minecraft -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos globales StackClass -->
+  <link rel="stylesheet" href="../../../css/common/design-system.css">
+  <link rel="stylesheet" href="../../../css/common/reset.css">
+  <link rel="stylesheet" href="../../../css/common/layout.css">
+  <link rel="stylesheet" href="../../../css/common/components.css">
+  <!-- Estilos propios CraftCode -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Google Blockly oficial vía CDN (con español) -->
+  <script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/es.js"></script>
+</head>
+<body class="page-craftcode">
+  <!-- Cabecera Global de StackClass -->
+  <div id="app-header"></div>
+
+  <!-- Sub-barra HUD Minecraft -->
+  <section class="craft-topbar" aria-label="Panel del juego CraftCode">
+    <div class="craft-brand">
+      <div class="grass-block-logo" aria-hidden="true">⛏️</div>
+      <div class="craft-brand-text">
+        <h1>CraftCode · Nivel Avanzado</h1>
+        <small>Overworld → Nether → Deep Dark → El End (50 niveles)</small>
+      </div>
+    </div>
+
+    <div class="craft-hud-actions">
+      <span class="craft-hud-pill craft-hud-pill--xp" title="Tu XP total en StackClass">⚡ <span id="hud-user-xp">0 XP</span></span>
+      <span class="craft-hud-pill" title="Puntuación acumulada en CraftCode">🏆 <span id="hud-score-val">0 pts</span></span>
+      <span class="craft-hud-pill craft-hud-pill--diamond" id="hud-diamonds-pill" style="display:none;" title="Diamantes recogidos en este nivel">💎 <span id="hud-diamonds-val">0/0</span></span>
+
+      <button type="button" class="craft-btn craft-btn--gold" id="btn-open-map">
+        🗺️ Mapa del Mundo
+      </button>
+
+      <button type="button" class="craft-btn craft-btn--dark" id="btn-open-chest">
+        🧰 Cofre
+        <span class="pill-count" id="chest-count-badge">0/50</span>
+        <span class="pill-count" id="badges-count-badge" title="Logros desbloqueados">0/10</span>
+      </button>
+
+      <button type="button" class="craft-btn craft-btn--green" id="btn-save-class" title="Registrar tu puntuación actual en tu clase">
+        💾 Guardar en Clase
+      </button>
+
+      <button type="button" class="craft-btn craft-btn--purple" id="btn-teacher-progress" style="display:none;" title="Ver en tiempo real por qué nivel va cada alumno">
+        👨‍🏫 Progreso Alumnos
+      </button>
+    </div>
+  </section>
+
+  <!-- Pantalla Dividida -->
+  <main class="craft-workspace-shell">
+
+    <!-- PANEL IZQUIERDO: Mundo Voxel + Controles -->
+    <section class="craft-stage-panel" aria-label="Mundo Minecraft y controles">
+      <header class="level-header-card">
+        <div class="level-meta">
+          <div class="level-tags">
+            <div class="level-nav-group">
+              <button type="button" class="level-nav-btn" id="btn-prev-level" title="Nivel anterior" aria-label="Nivel anterior">◀</button>
+              <span class="level-num-badge" id="level-badge-num">Nivel 1 / 50</span>
+              <button type="button" class="level-nav-btn" id="btn-next-level" title="Nivel siguiente" aria-label="Nivel siguiente">▶</button>
+            </div>
+            <span class="level-zone-tag" id="level-zone-tag">🪵 Zona 1 · Aldea y Bosque</span>
+          </div>
+          <h2 id="level-title">Bosque Inicial</h2>
+          <p id="level-subtitle">Pica los troncos que bloquean el camino</p>
+        </div>
+
+        <div class="target-item-box">
+          <span class="target-item-icon" id="target-item-icon">🪵</span>
+          <div>
+            <strong id="target-item-name">#01 Tronco de Roble</strong>
+            <span class="target-status is-locked" id="target-item-status">🎯 Por craftear</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="canvas-frame">
+        <div class="canvas-screen-wrap">
+          <canvas id="craft-canvas" aria-label="Tablero voxel interactivo de Minecraft"></canvas>
+        </div>
+        <div class="canvas-legend">
+          <div class="legend-items">
+            <span class="mc-legend-chip"><i class="mc-swatch mc-swatch--mine"></i> Minable</span>
+            <span class="mc-legend-chip"><i class="mc-swatch mc-swatch--lava"></i> Lava (Puente)</span>
+            <span class="mc-legend-chip"><i class="mc-swatch mc-swatch--diamond"></i> Diamante</span>
+            <span class="mc-legend-chip"><i class="mc-swatch mc-swatch--portal"></i> Portal</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="controls-row">
+          <button type="button" class="craft-btn craft-btn--green craft-btn--run" id="btn-run">
+            ▶ Ejecutar
+          </button>
+          <button type="button" class="craft-btn craft-btn--diamond" id="btn-step" title="Ejecuta una sola instrucción cada vez">
+            ⏭ Paso a paso
+          </button>
+          <button type="button" class="craft-btn" id="btn-reset" title="Reiniciar el mundo y volver al inicio">
+            ↺ Reiniciar
+          </button>
+        </div>
+
+        <div class="controls-row" style="justify-content: space-between;">
+          <label class="speed-control" for="speed-select">
+            <span>Velocidad:</span>
+            <select id="speed-select">
+              <option value="500">🐢 Lento</option>
+              <option value="250" selected>🏃 Normal</option>
+              <option value="95">⚡ Turbo</option>
+            </select>
+          </label>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="craft-btn craft-btn--gold" id="btn-hint">
+              💡 Pista
+            </button>
+            <button type="button" class="craft-btn" id="btn-mute" title="Silenciar sonido">
+              🔊
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback-banner feedback--info" id="feedback-banner" role="status" aria-live="polite">
+        ⛏️ Misión: Usa tus bloques de minado, puentes y lógica para cruzar el Portal.
+      </div>
+
+      <!-- Hotbar Minecraft de la Zona Actual -->
+      <div class="hotbar-card" aria-label="Hotbar de objetos de la zona actual">
+        <div class="hotbar-header">
+          <span class="hotbar-title">
+            🧰 <span id="hotbar-zone-label">Zona 1</span> · Cofre: <span id="hotbar-caught-count">0 / 50</span>
+          </span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="craft-btn craft-btn--gold craft-btn--xs" id="btn-inline-map">
+              🗺️ Mapa
+            </button>
+            <button type="button" class="craft-btn craft-btn--diamond craft-btn--xs" id="btn-inline-chest">
+              🧰 Cofre
+            </button>
+          </div>
+        </div>
+        <div class="hotbar-grid" id="hotbar-grid"></div>
+      </div>
+    </section>
+
+    <!-- PANEL DERECHO: Editor Google Blockly -->
+    <section class="craft-editor-panel" aria-label="Editor de bloques CraftCode">
+      <div class="editor-toolbar">
+        <div class="editor-toolbar-left">
+          <span class="editor-title">🧩 Bloques CraftCode</span>
+          <span class="block-counter-pill" id="block-counter-pill">
+            <span>Bloques:</span>
+            <span id="blocks-used-text">0 / 6 óptimos</span>
+          </span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="craft-btn" id="btn-clear-blocks">
+            🧹 Limpiar bloques
+          </button>
+        </div>
+      </div>
+
+      <div id="blockly-div"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: Mapa de Dimensiones (Overworld → Nether → Deep Dark → End) -->
+  <div class="craft-modal-backdrop" id="modal-map" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="craft-modal">
+      <div class="craft-modal-header">
+        <h3 id="map-modal-title">🗺️ Mapa de Dimensiones · CraftCode (50 Niveles)</h3>
+        <button type="button" class="craft-modal-close" data-close-modal="modal-map" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="craft-modal-body">
+        <div class="map-summary-bar">
+          <span id="map-summary-text">Elige un bioma para explorar sus 5 niveles.</span>
+          <button type="button" class="craft-btn craft-btn--diamond craft-btn--xs" id="btn-map-to-chest">
+            🧰 Ver mi Cofre
+          </button>
+        </div>
+        <div class="world-map-canvas">
+          <!-- Fondo pixel-art voxel de las 4 dimensiones: Overworld, Jungla/Océano, Nether, Deep Dark & End -->
+          <svg class="world-terrain-svg" viewBox="0 0 1000 400" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+            <!-- Overworld: cielo / pradera verde pixelada -->
+            <rect x="0" y="0" width="380" height="400" fill="#5D9B37"/>
+            <rect x="0" y="0" width="380" height="40" fill="#4B822A"/>
+            <rect x="20" y="220" width="170" height="150" fill="#6FB544"/>
+            <rect x="40" y="250" width="120" height="90" fill="#A88C54"/>
+            <rect x="220" y="60" width="130" height="120" fill="#7D7D7D"/>
+            <rect x="235" y="75" width="100" height="90" fill="#656565"/>
+            <rect x="260" y="235" width="110" height="120" fill="#52525B"/>
+            <!-- Árboles cúbicos pixelados Overworld -->
+            <rect x="44" y="96" width="26" height="26" fill="#2F6B1E"/>
+            <rect x="52" y="122" width="10" height="16" fill="#6B4F2D"/>
+            <rect x="132" y="70" width="28" height="28" fill="#3B7F26"/>
+            <rect x="141" y="98" width="10" height="16" fill="#6B4F2D"/>
+            <!-- Jungla y Monumento Oceánico (Centro) -->
+            <rect x="380" y="0" width="200" height="400" fill="#1D4ED8"/>
+            <rect x="380" y="0" width="150" height="215" fill="#166534"/>
+            <rect x="400" y="40" width="105" height="140" fill="#228B22"/>
+            <rect x="418" y="62" width="70" height="92" fill="#4B792A"/>
+            <!-- Templo Prismarina -->
+            <rect x="475" y="240" width="90" height="110" fill="#3B746C"/>
+            <rect x="492" y="258" width="56" height="74" fill="#5EA89B"/>
+            <rect x="508" y="276" width="24" height="38" fill="#84CEBE"/>
+            <!-- Fortaleza del Nether y Bastión -->
+            <rect x="580" y="0" width="190" height="400" fill="#5B1418"/>
+            <rect x="595" y="230" width="160" height="140" fill="#EA580C"/>
+            <rect x="615" y="250" width="120" height="100" fill="#F97316"/>
+            <rect x="645" y="275" width="60" height="45" fill="#FACC15"/>
+            <rect x="605" y="65" width="125" height="120" fill="#3E1C21"/>
+            <rect x="625" y="85" width="85" height="80" fill="#2A1115"/>
+            <!-- Deep Dark & El End (Este) -->
+            <rect x="770" y="0" width="230" height="400" fill="#140A24"/>
+            <!-- Ciudad Antigua Sculk -->
+            <rect x="780" y="105" width="95" height="145" fill="#071820"/>
+            <rect x="794" y="120" width="66" height="115" fill="#0E2E3C"/>
+            <rect x="804" y="136" width="10" height="10" fill="#00E5D4"/>
+            <rect x="838" y="176" width="10" height="10" fill="#00E5D4"/>
+            <rect x="812" y="205" width="12" height="12" fill="#0EA5E9"/>
+            <!-- Islas flotantes de End Stone + Torres de Obsidiana -->
+            <rect x="865" y="45" width="115" height="95" fill="#DAD794"/>
+            <rect x="880" y="60" width="85" height="65" fill="#E4E2A4"/>
+            <rect x="855" y="220" width="125" height="125" fill="#C9C57E"/>
+            <rect x="870" y="235" width="95" height="95" fill="#E4E2A4"/>
+            <rect x="942" y="242" width="16" height="46" fill="#180E2B"/>
+            <rect x="946" y="236" width="8" height="8" fill="#F0ABFC"/>
+            <rect x="878" y="282" width="16" height="36" fill="#180E2B"/>
+            <rect x="882" y="276" width="8" height="8" fill="#F0ABFC"/>
+          </svg>
+          <svg class="world-map-lines" id="world-map-lines" aria-hidden="true"></svg>
+          <div id="world-map-nodes"></div>
+        </div>
+        <div class="zone-levels-panel">
+          <div class="zone-levels-header" id="zone-levels-header"></div>
+          <div class="zone-levels-grid" id="zone-levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Cofre de Colección (50 Objetos + 10 Logros) -->
+  <div class="craft-modal-backdrop" id="modal-chest" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="chest-modal-title">
+    <div class="craft-modal">
+      <div class="craft-modal-header craft-modal-header--dark">
+        <h3 id="chest-modal-title">🧰 Cofre de CraftCode (50 Objetos y Criaturas)</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="craft-hud-pill craft-hud-pill--diamond" id="chest-progress-text">0 / 50 desbloqueados</span>
+          <button type="button" class="craft-modal-close" data-close-modal="modal-chest" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <div class="craft-modal-body">
+        <h4 class="section-sub-title">🎖️ Logros de Bioma (10 Medallas CraftCode)</h4>
+        <div class="badges-case" id="chest-badges-case"></div>
+
+        <h4 class="section-sub-title">
+          <span>🧱 Colección de Minecraft</span>
+          <button type="button" class="craft-btn craft-btn--gold craft-btn--xs" id="btn-chest-to-map">
+            🗺️ Ir al Mapa
+          </button>
+        </h4>
+        <div class="dex-filters-bar">
+          <div class="dex-filters" id="chest-filters" role="tablist">
+            <button type="button" class="dex-filter-btn is-active" data-dex-filter="all">Todos (50)</button>
+            <button type="button" class="dex-filter-btn" data-dex-filter="caught">✅ Desbloqueados (0)</button>
+            <button type="button" class="dex-filter-btn" data-dex-filter="missing">❓ Pendientes (50)</button>
+          </div>
+          <select class="dex-zone-select" id="chest-zone-select" aria-label="Filtrar por bioma">
+            <option value="all">🗺️ Todos los biomas</option>
+          </select>
+        </div>
+        <div class="craft-grid" id="chest-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Victoria / Portal Activado -->
+  <div class="craft-modal-backdrop" id="modal-victory" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="vic-title">
+    <div class="craft-modal craft-modal--compact">
+      <div class="craft-modal-header craft-modal-header--purple">
+        <h3 id="vic-title">¡Portal Activado!</h3>
+        <button type="button" class="craft-modal-close" data-close-modal="modal-victory" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="craft-modal-body victory-body">
+        <div class="vic-icon-stage"><span id="vic-icon">🪵</span></div>
+        <strong id="vic-item-label" style="font-size:1.05rem;">#01 · Tronco de Roble</strong>
+        <div class="vic-stats" id="vic-stats"></div>
+        <div id="vic-badges" style="width:100%; display:none;"></div>
+        <p id="vic-tip" style="margin:0; font-size:0.86rem; color:var(--text-secondary);"></p>
+        <div class="vic-actions">
+          <button type="button" class="craft-btn" id="btn-vic-replay">↺ Repetir nivel</button>
+          <button type="button" class="craft-btn craft-btn--green" id="btn-vic-next">Siguiente Nivel →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Panel Docente de Progreso por Alumno -->
+  <div class="craft-modal-backdrop" id="modal-teacher-progress" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="teacher-prog-title">
+    <div class="craft-modal">
+      <div class="craft-modal-header craft-modal-header--purple">
+        <h3 id="teacher-prog-title">👨‍🏫 Progreso de la Clase en CraftCode</h3>
+        <button type="button" class="craft-modal-close" data-close-modal="modal-teacher-progress" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="craft-modal-body">
+        <div class="teacher-prog-toolbar">
+          <label for="teacher-class-select" style="font-weight:800; font-size:0.85rem;">🏫 Clase:</label>
+          <select id="teacher-class-select" class="dex-zone-select" style="flex:1; max-width:340px;"></select>
+          <button type="button" class="craft-btn craft-btn--gold craft-btn--xs" id="btn-refresh-teacher-prog">
+            🔄 Actualizar
+          </button>
+        </div>
+        <div id="teacher-prog-kpis" class="teacher-prog-kpis"></div>
+        <div id="teacher-prog-table-wrap" style="overflow-x:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie de página unificado StackClass -->
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener noreferrer" class="footer-license-link" title="Licencia Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional">
+        <img src="../../../img/cc-by-nc-sa.svg" alt="CC BY-NC-SA 4.0" class="cc-logo-svg" width="80" height="20">
+        <span>CC BY-NC-SA 4.0</span>
+      </a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a href="../../../privacidad.html" class="footer-link">Privacidad y Condiciones de uso</a>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

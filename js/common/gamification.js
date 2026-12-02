@@ -27,19 +27,39 @@ export const DEFAULT_CYR_GUILDS = [
 ];
 
 export const DEFAULT_POKEBLOCKLY_MEDALS = [
-  { id: 'pokeblockly_roca',     subject_id: 'cyr', name: 'Medalla Roca',     desc: 'Completa los niveles de secuencias básicas en PokéCode (Niveles 1-2).', description: 'Completa los niveles de secuencias básicas en PokéCode (Niveles 1-2).', icon: '🪨', xp_value: 50,  public: true },
-  { id: 'pokeblockly_cascada',  subject_id: 'cyr', name: 'Medalla Cascada',  desc: 'Domina los bucles Repetir en PokéCode (Niveles 3-4).',                  description: 'Domina los bucles Repetir en PokéCode (Niveles 3-4).',                  icon: '💧', xp_value: 75,  public: true },
-  { id: 'pokeblockly_trueno',   subject_id: 'cyr', name: 'Medalla Trueno',   desc: 'Domina los condicionales Si / Si-No y sensores en PokéCode (Niveles 5-6).', description: 'Domina los condicionales Si / Si-No y sensores en PokéCode (Niveles 5-6).', icon: '⚡', xp_value: 100, public: true },
-  { id: 'pokeblockly_arcoiris', subject_id: 'cyr', name: 'Medalla Arcoíris', desc: 'Supera laberintos con bucles Mientras en PokéCode (Niveles 7-8).',      description: 'Supera laberintos con bucles Mientras en PokéCode (Niveles 7-8).',      icon: '🌈', xp_value: 125, public: true },
-  { id: 'pokeblockly_maestro',  subject_id: 'cyr', name: 'Maestro PokéCode', desc: 'Completa toda la Pokédex y supera la Liga PokéCode (Niveles 1-10).',    description: 'Completa toda la Pokédex y supera la Liga PokéCode (Niveles 1-10).',    icon: '🏆', xp_value: 250, public: true }
+  { id: 'pokeblockly_roca',     subject_id: 'cyr', name: 'Medalla Roca',     desc: 'Completa la Zona 1: Secuencias básicas en PokéCode (Niveles 1–5).',     description: 'Completa la Zona 1: Secuencias básicas en PokéCode (Niveles 1–5).',     icon: '🪨', xp_value: 50,  public: true },
+  { id: 'pokeblockly_cascada',  subject_id: 'cyr', name: 'Medalla Cascada',  desc: 'Completa la Zona 2: Bucles Repetir en PokéCode (Niveles 6–10).',        description: 'Completa la Zona 2: Bucles Repetir en PokéCode (Niveles 6–10).',        icon: '💧', xp_value: 75,  public: true },
+  { id: 'pokeblockly_trueno',   subject_id: 'cyr', name: 'Medalla Trueno',   desc: 'Completa la Zona 3: Condicionales Si / Si-No (Niveles 11–15).',         description: 'Completa la Zona 3: Condicionales Si / Si-No (Niveles 11–15).',         icon: '⚡', xp_value: 100, public: true },
+  { id: 'pokeblockly_arcoiris', subject_id: 'cyr', name: 'Medalla Arcoíris', desc: 'Completa la Zona 4: Sensores del entorno (Niveles 16–20).',             description: 'Completa la Zona 4: Sensores del entorno (Niveles 16–20).',             icon: '🌈', xp_value: 125, public: true },
+  { id: 'pokeblockly_alma',     subject_id: 'cyr', name: 'Medalla Alma',     desc: 'Completa la Zona 5: Bucles Mientras en PokéCode (Niveles 21–25).',      description: 'Completa la Zona 5: Bucles Mientras en PokéCode (Niveles 21–25).',      icon: '💖', xp_value: 150, public: true },
+  { id: 'pokeblockly_pantano',  subject_id: 'cyr', name: 'Medalla Pantano',  desc: 'Completa la Zona 6: Laberintos dinámicos (Niveles 26–30).',             description: 'Completa la Zona 6: Laberintos dinámicos (Niveles 26–30).',             icon: '🔮', xp_value: 175, public: true },
+  { id: 'pokeblockly_volcan',   subject_id: 'cyr', name: 'Medalla Volcán',   desc: 'Completa la Zona 7: Funciones reutilizables (Niveles 31–35).',          description: 'Completa la Zona 7: Funciones reutilizables (Niveles 31–35).',          icon: '🌋', xp_value: 200, public: true },
+  { id: 'pokeblockly_tierra',   subject_id: 'cyr', name: 'Medalla Tierra',   desc: 'Completa la Zona 8: Doble rutina y lógica combinada (Niveles 36–40).',  description: 'Completa la Zona 8: Doble rutina y lógica combinada (Niveles 36–40).',  icon: '🌍', xp_value: 225, public: true },
+  { id: 'pokeblockly_elite',    subject_id: 'cyr', name: 'Medalla Élite',    desc: 'Completa la Zona 9: Aves Legendarias y Calle Victoria (Niveles 41–45).',description: 'Completa la Zona 9: Aves Legendarias y Calle Victoria (Niveles 41–45).',icon: '⭐', xp_value: 250, public: true },
+  { id: 'pokeblockly_maestro',  subject_id: 'cyr', name: 'Maestro PokéCode', desc: 'Conquista la Liga PokéCode y completa los 50 niveles (Mewtwo y Mew).',  description: 'Conquista la Liga PokéCode y completa los 50 niveles (Mewtwo y Mew).',  icon: '🏆', xp_value: 400, public: true }
 ];
+
+export const DEFAULT_CRAFTBLOCKLY_MEDALS = [
+  { id: 'craftblockly_madera',   subject_id: 'cyr', name: 'Primer Pico',              desc: 'Supera la Zona 1: Aldea y Bosque · Minado básico (Niveles 1–5).',             description: 'Supera la Zona 1: Aldea y Bosque · Minado básico (Niveles 1–5).',             icon: '🪵', xp_value: 60,  public: true },
+  { id: 'craftblockly_hierro',   subject_id: 'cyr', name: 'Minero de Hierro',         desc: 'Supera la Zona 2: Minas Abandonadas · Puentes sobre lava (Niveles 6–10).',    description: 'Supera la Zona 2: Minas Abandonadas · Puentes sobre lava (Niveles 6–10).',    icon: '⛏️', xp_value: 85,  public: true },
+  { id: 'craftblockly_redstone', subject_id: 'cyr', name: 'Ingeniero Redstone',       desc: 'Supera la Zona 3: Cavernas de Redstone · Mientras + sensores (Niveles 11–15).',description: 'Supera la Zona 3: Cavernas de Redstone · Mientras + sensores (Niveles 11–15).',icon: '🔴', xp_value: 110, public: true },
+  { id: 'craftblockly_jungla',   subject_id: 'cyr', name: 'Explorador de la Jungla',  desc: 'Supera la Zona 4: Templo de la Jungla · Laberintos interactivos (Niveles 16–20).',description: 'Supera la Zona 4: Templo de la Jungla · Laberintos interactivos (Niveles 16–20).',icon: '🌿', xp_value: 135, public: true },
+  { id: 'craftblockly_diamante', subject_id: 'cyr', name: 'Buscador de Diamantes',    desc: 'Supera la Zona 5: Monumento Oceánico · Recolección total (Niveles 21–25).',   description: 'Supera la Zona 5: Monumento Oceánico · Recolección total (Niveles 21–25).',   icon: '💎', xp_value: 160, public: true },
+  { id: 'craftblockly_nether',   subject_id: 'cyr', name: 'Caminante del Nether',     desc: 'Supera la Zona 6: Fortaleza del Nether · Rutinas modulares (Niveles 26–30).', description: 'Supera la Zona 6: Fortaleza del Nether · Rutinas modulares (Niveles 26–30).', icon: '🔥', xp_value: 185, public: true },
+  { id: 'craftblockly_bastion',  subject_id: 'cyr', name: 'Conquistador Piglin',      desc: 'Supera la Zona 7: Bastión Piglin · Doble rutina simétrica (Niveles 31–35).',  description: 'Supera la Zona 7: Bastión Piglin · Doble rutina simétrica (Niveles 31–35).',  icon: '🪙', xp_value: 210, public: true },
+  { id: 'craftblockly_warden',   subject_id: 'cyr', name: 'Superviviente del Warden', desc: 'Supera la Zona 8: Ciudad Antigua · Deep Dark avanzado (Niveles 36–40).',      description: 'Supera la Zona 8: Ciudad Antigua · Deep Dark avanzado (Niveles 36–40).',      icon: '🌌', xp_value: 240, public: true },
+  { id: 'craftblockly_end',      subject_id: 'cyr', name: 'Ojo de Ender',             desc: 'Supera la Zona 9: Fortaleza del End · Mientras [sensor] (Niveles 41–45).',    description: 'Supera la Zona 9: Fortaleza del End · Mientras [sensor] (Niveles 41–45).',    icon: '👁️', xp_value: 280, public: true },
+  { id: 'craftblockly_dragon',   subject_id: 'cyr', name: 'Leyenda de CraftCode',     desc: 'Derrota al Dragón del End y completa los 50 niveles de CraftCode.',           description: 'Derrota al Dragón del End y completa los 50 niveles de CraftCode.',           icon: '🐉', xp_value: 450, public: true }
+];
+
+const DEFAULT_BLOCKLY_MEDALS = [...DEFAULT_POKEBLOCKLY_MEDALS, ...DEFAULT_CRAFTBLOCKLY_MEDALS];
 
 export const LEAGUES = [];
 export const GAME_XP_CONFIG = {};
-export const MEDALS_CATALOG = [...DEFAULT_POKEBLOCKLY_MEDALS];
+export const MEDALS_CATALOG = [...DEFAULT_BLOCKLY_MEDALS];
 export const TIC2_MEDALS_CATALOG = [];
-export const CYR_MEDALS_CATALOG = [...DEFAULT_POKEBLOCKLY_MEDALS];
-export const MEDAL_XP = Object.fromEntries(DEFAULT_POKEBLOCKLY_MEDALS.map(m => [m.id, m.xp_value]));
+export const CYR_MEDALS_CATALOG = [...DEFAULT_BLOCKLY_MEDALS];
+export const MEDAL_XP = Object.fromEntries(DEFAULT_BLOCKLY_MEDALS.map(m => [m.id, m.xp_value]));
 export const GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS, ...DEFAULT_CYR_GUILDS];
 export const TIC2_GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS];
 export const CYR_GUILDS_CATALOG = [...DEFAULT_CYR_GUILDS];
@@ -94,6 +114,9 @@ export async function loadGameXPConfigs() {
   if (!GAME_XP_CONFIG['pokeblockly']) {
     GAME_XP_CONFIG['pokeblockly'] = { maxRef: 1000, base: 100 };
   }
+  if (!GAME_XP_CONFIG['craftblockly']) {
+    GAME_XP_CONFIG['craftblockly'] = { maxRef: 1000, base: 100 };
+  }
   if (!GAME_XP_CONFIG['default']) {
     GAME_XP_CONFIG['default'] = { maxRef: 100, base: 70 };
   }
@@ -129,8 +152,8 @@ export async function loadMedals(subjectId = null) {
           }
         });
 
-        // Asegurar medallas de PokéCode si aún no se ha ejecutado el seed SQL en Supabase
-        DEFAULT_POKEBLOCKLY_MEDALS.forEach(pm => {
+        // Asegurar medallas de PokéCode y CraftCode si aún no se ha ejecutado el seed SQL en Supabase
+        DEFAULT_BLOCKLY_MEDALS.forEach(pm => {
           if (!MEDALS_CATALOG.some(m => m.id === pm.id)) {
             MEDALS_CATALOG.push(pm);
             CYR_MEDALS_CATALOG.push(pm);

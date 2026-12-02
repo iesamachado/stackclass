@@ -432,7 +432,7 @@ export async function createClass(teacherId, arg1, arg2, arg3, arg4) {
 
   const defaultGames = subjectId === 'tic2'
     ? ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders']
-    : ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith', 'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly'];
+    : ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith', 'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly', 'craftblockly'];
 
   const defaultTopics = subjectId === 'tic2'
     ? ['topic_kanban', 'topic_drive', 'topic_multimedia', 'topic_cms', 'topic_cyber', 'topic_html', 'topic_js', 'topic_js_adv']
@@ -1360,7 +1360,7 @@ export async function getClassRanking(classId, gameId = null) {
   if (gameId) {
     const { data, error } = await supabase
       .from('game_results')
-      .select('student_id, score, created_at, users(id, display_name, display_name_anon, avatar, email)')
+      .select('student_id, score, metadata, created_at, users(id, display_name, display_name_anon, avatar, email)')
       .eq('class_id', classId)
       .eq('game_id', gameId)
       .eq('forced_fail', false)
@@ -1384,6 +1384,8 @@ export async function getClassRanking(classId, gameId = null) {
           student_id: sid,
           score: row.score,
           total_game_score: row.score,
+          metadata: row.metadata || {},
+          created_at: row.created_at,
           displayName: dName,
           displayNameAnonymized: dNameAnon,
           photoURL: photo,
@@ -1420,6 +1422,206 @@ export async function getClassRanking(classId, gameId = null) {
       avatar: photo
     };
   }).sort((a, b) => b.score - a.score);
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  PROGRESO DETALLADO POR NIVELES EN JUEGOS (Nube + Panel Docente)
+// ══════════════════════════════════════════════════════════════════
+
+function _extractGameProgress(userRow, gameId) {
+  if (!userRow) return null;
+  if (userRow.game_progress && typeof userRow.game_progress === 'object' && userRow.game_progress[gameId]) {
+    return userRow.game_progress[gameId];
+  }
+  if (
+    userRow.digital_wellbeing &&
+    typeof userRow.digital_wellbeing === 'object' &&
+    userRow.digital_wellbeing.game_progress &&
+    userRow.digital_wellbeing.game_progress[gameId]
+  ) {
+    return userRow.digital_wellbeing.game_progress[gameId];
+  }
+  return null;
+}
+
+export async function getUserGameProgress(uid, gameId) {
+  if (!uid || !gameId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, digital_wellbeing, game_progress')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (!error && data) {
+      return _extractGameProgress(data, gameId);
+    }
+
+    // Fallback si la columna game_progress aún no existe en Supabase
+    const { data: fbData } = await supabase
+      .from('users')
+      .select('id, digital_wellbeing')
+      .eq('id', uid)
+      .maybeSingle();
+    return _extractGameProgress(fbData, gameId);
+  } catch (err) {
+    console.warn('Error leyendo progreso de juego en nube:', err);
+    return null;
+  }
+}
+
+export async function saveUserGameProgress(uid, gameId, progressPayload) {
+  if (!uid || !gameId || !progressPayload) return false;
+  const payloadWithTs = {
+    ...progressPayload,
+    updatedAt: new Date().toISOString()
+  };
+
+  try {
+    // 1. Intentar guardar en users.game_progress
+    const { data: userRow, error: readErr } = await supabase
+      .from('users')
+      .select('id, game_progress')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (!readErr && userRow) {
+      const nextGP = { ...(userRow.game_progress || {}), [gameId]: payloadWithTs };
+      const { error: updErr } = await supabase
+        .from('users')
+        .update({ game_progress: nextGP })
+        .eq('id', uid);
+      if (!updErr) return true;
+    }
+
+    // 2. Fallback sin migración SQL: guardar bajo users.digital_wellbeing.game_progress
+    const { data: fbRow } = await supabase
+      .from('users')
+      .select('id, digital_wellbeing')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (fbRow) {
+      const prevDW = (fbRow.digital_wellbeing && typeof fbRow.digital_wellbeing === 'object')
+        ? fbRow.digital_wellbeing
+        : {};
+      const nextDW = {
+        ...prevDW,
+        game_progress: {
+          ...(prevDW.game_progress || {}),
+          [gameId]: payloadWithTs
+        }
+      };
+      const { error: fbErr } = await supabase
+        .from('users')
+        .update({ digital_wellbeing: nextDW })
+        .eq('id', uid);
+      if (!fbErr) return true;
+    }
+  } catch (err) {
+    console.warn('No se pudo sincronizar progreso del juego en la nube:', err);
+  }
+  return false;
+}
+
+/**
+ * Obtiene el progreso detallado por nivel de TODOS los alumnos de una clase
+ * combinando el progreso en nube de users + resultados en game_results.
+ */
+export async function getClassGameProgress(classId, gameId) {
+  if (!classId || !gameId) return [];
+
+  // 1. Obtener todos los alumnos de la clase con sus datos de progreso
+  let membersRows = [];
+  const { data: withGP, error: gpErr } = await supabase
+    .from('class_members')
+    .select('student_id, users(id, email, display_name, display_name_anon, avatar, xp, logros, digital_wellbeing, game_progress)')
+    .eq('class_id', classId);
+
+  if (!gpErr && withGP) {
+    membersRows = withGP;
+  } else {
+    const { data: withoutGP } = await supabase
+      .from('class_members')
+      .select('student_id, users(id, email, display_name, display_name_anon, avatar, xp, logros, digital_wellbeing)')
+      .eq('class_id', classId);
+    membersRows = withoutGP || [];
+  }
+
+  // 2. Obtener también resultados en game_results para respaldo/puntuación oficial
+  const { data: resultsData } = await supabase
+    .from('game_results')
+    .select('student_id, score, metadata, created_at')
+    .eq('class_id', classId)
+    .eq('game_id', gameId)
+    .eq('forced_fail', false)
+    .order('created_at', { ascending: false });
+
+  const bestResultByStudent = new Map();
+  (resultsData || []).forEach(r => {
+    const prev = bestResultByStudent.get(r.student_id);
+    if (!prev || Number(r.score || 0) > Number(prev.score || 0)) {
+      bestResultByStudent.set(r.student_id, r);
+    }
+  });
+
+  // 3. Unificar por cada alumno de la clase
+  return membersRows.map(row => {
+    const u = row.users || {};
+    const sid = u.id || row.student_id;
+    const cloud = _extractGameProgress(u, gameId);
+    const dbRes = bestResultByStudent.get(sid);
+    const meta = dbRes?.metadata || {};
+
+    const levelsCompleted = Math.max(
+      Number(cloud?.levelsCompleted || 0),
+      Number(meta?.levelsCompleted || 0),
+      cloud?.completedLevels ? Object.keys(cloud.completedLevels).length : 0
+    );
+    const highestLevel = Math.max(
+      Number(cloud?.highestLevel || 0),
+      Number(meta?.highestLevel || 0),
+      levelsCompleted
+    );
+    const currentLevel = Number(cloud?.currentLevel || cloud?.lastLevelId || Math.min(50, highestLevel + (levelsCompleted > 0 ? 1 : 0)) || 0);
+    const optimalLevels = Math.max(
+      Number(cloud?.optimalLevels || 0),
+      Number(meta?.optimalLevels || 0)
+    );
+    const pokedexCount = Math.max(
+      Number(cloud?.pokedexCount || 0),
+      Number(meta?.pokedexCount || 0),
+      Array.isArray(cloud?.pokedex) ? cloud.pokedex.length : 0,
+      levelsCompleted
+    );
+    const score = Math.max(
+      Number(cloud?.totalScore || 0),
+      Number(dbRes?.score || 0)
+    );
+    const medals = Array.isArray(cloud?.medalsUnlocked) && cloud.medalsUnlocked.length > 0
+      ? cloud.medalsUnlocked
+      : (Array.isArray(meta?.medals) ? meta.medals : (u.logros || []).filter(m => String(m).startsWith(`${gameId}_`)));
+
+    return {
+      studentId: sid,
+      displayName: u.display_name || u.display_name_anon || u.email?.split('@')[0] || 'Alumno',
+      displayNameAnon: u.display_name_anon || u.display_name || 'Alumno',
+      photoURL: u.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${sid}`,
+      levelsCompleted,
+      highestLevel,
+      currentLevel,
+      optimalLevels,
+      pokedexCount,
+      score,
+      medals,
+      updatedAt: cloud?.updatedAt || dbRes?.created_at || null
+    };
+  }).sort((a, b) =>
+    (b.levelsCompleted - a.levelsCompleted) ||
+    (b.highestLevel - a.highestLevel) ||
+    (b.score - a.score) ||
+    a.displayName.localeCompare(b.displayName)
+  );
 }
 
 // ══════════════════════════════════════════════════════════════════

@@ -89,7 +89,7 @@ export function registerPokeBlocks(Blockly) {
     init() {
       this.appendDummyInput()
         .appendField('🔁 repetir')
-        .appendField(new Blockly.FieldNumber(4, 1, 50, 1), 'TIMES')
+        .appendField(new Blockly.FieldNumber(4, 1, 99, 1), 'TIMES')
         .appendField('veces');
       this.appendStatementInput('DO')
         .setCheck(null)

@@ -3,7 +3,7 @@ import { CLASSROOM_TASKS, TIC2_CLASSROOM_TASKS, CYR_CLASSROOM_TASKS, OFFLINE_RUB
 import {
   getClass, updateClass, getClassMembers, getClassAssignments,
   toggleGameInClass, toggleTopicInClass, createAssignment, updateAssignment, deleteAssignment,
-  getClassRanking, addStudentsToClass, removeStudentFromClass, getStudentResultsInClass,
+  getClassRanking, getClassGameProgress, addStudentsToClass, removeStudentFromClass, getStudentResultsInClass,
   getStudentBestScore, getUserProfile, getLegacyStudentIds,
   listenToExamsByClass, updateExam, deleteExam,
   getClassroomTasks, getOfflineTasksConfig, upsertOfflineTaskConfig, getClassOfflineGrades,
@@ -13,7 +13,7 @@ import {
 import { getActiveRubric, parseClassroomRubricCSV, calculateRubricGrade } from './common/rubric.js';
 import { createClassroomAssignment, syncClassroomGrades } from './common/classroom.js';
 import { renderHeader, showToast, showLoading, hideLoading, renderPodium, renderRankingTable } from './common/ui.js';
-import { GAMES, TOPICS, COURSES, $, $$, escapeHtml, formatDate, getUrlParams, copyToClipboard } from './common/utils.js';
+import { GAMES, TOPICS, COURSES, $, $$, escapeHtml, formatDate, timeAgo, getUrlParams, copyToClipboard } from './common/utils.js';
 import { getGuildsForSubject, getMedalsForSubject, loadGuilds, initGamification, MEDAL_XP, getLeague } from './common/gamification.js';
 import {
   getCurriculumCriteria,
@@ -841,6 +841,7 @@ async function showStudentHistory(studentId, studentName) {
       
       timeline.push({
         type: 'game',
+        gameId: gid,
         classId: r.classId,
         title: GAME_NAMES[gid] || gid,
         scoreInfo: `Puntos: ${r.score}`,
@@ -997,7 +998,14 @@ async function showStudentHistory(studentId, studentName) {
         if (r.type === 'game' && r.metadata) {
           const wpm = r.metadata.wpm ?? '—';
           const acc = r.metadata.accuracy != null ? r.metadata.accuracy + '%' : '—';
-          if (wpm !== '—') detail += ` <small style="color:var(--text-muted)">(${wpm} PPM / ${acc})</small>`;
+          if (wpm !== '—') {
+            detail += ` <small style="color:var(--text-muted)">(${wpm} PPM / ${acc})</small>`;
+          } else if (r.metadata.levelsCompleted !== undefined) {
+            const lvlNum = r.metadata.highestLevel || r.metadata.currentLevel || r.metadata.levelsCompleted;
+            const dexNum = r.metadata.pokedexCount ?? r.metadata.levelsCompleted;
+            const unitLabel = r.gameId === 'craftblockly' ? 'ítems' : 'Pokémon';
+            detail += ` <small style="color:var(--text-muted)">(Nivel ${lvlNum}/50 · ${dexNum} ${unitLabel})</small>`;
+          }
         }
 
         let xpBadge = '';
@@ -1339,6 +1347,18 @@ async function renderResults(showLoader = true) {
 
     renderPodium(enriched, 'results-podium');
     renderRankingTable(enriched, 'results-ranking');
+
+    // Panel detallado de niveles por alumno cuando se filtra por PokéCode o CraftCode
+    const pokeBox = $('pokecode-class-progress');
+    if (pokeBox) {
+      if (activeGameFilter === 'pokeblockly' || activeGameFilter === 'craftblockly') {
+        pokeBox.style.display = 'block';
+        await renderBlocklyClassProgress(classData.id, activeGameFilter, pokeBox);
+      } else {
+        pokeBox.style.display = 'none';
+        pokeBox.innerHTML = '';
+      }
+    }
   } catch (err) {
     console.error(err);
     const podium = document.getElementById('results-podium');
@@ -1352,6 +1372,172 @@ async function renderResults(showLoader = true) {
     if (ranking) ranking.innerHTML = '';
   } finally {
     hideLoading();
+  }
+}
+
+async function renderBlocklyClassProgress(classId, gameId, container) {
+  const CONFIGS = {
+    pokeblockly: {
+      title: '🔴 Progreso por Niveles en PokéCode (50 Niveles)',
+      subtitle: 'Seguimiento automático del nivel actual, niveles superados, Pokédex y medallas de cada alumno.',
+      openLabel: '🚀 Abrir PokéCode',
+      openPath: 'games/cyr/pokeblockly/index.html',
+      collectionLabel: 'Pokédex',
+      collectionTotalLabel: 'Pokémon capturados',
+      collectionIcon: '🐾',
+      barColor: '#2e9e45',
+      zones: [
+        { max: 5,  icon: '🪨', name: 'Secuencias' },
+        { max: 10, icon: '💧', name: 'Bucles Repetir' },
+        { max: 15, icon: '⚡', name: 'Condicionales' },
+        { max: 20, icon: '🌈', name: 'Sensores' },
+        { max: 25, icon: '💖', name: 'Bucle Mientras' },
+        { max: 30, icon: '🔮', name: 'Laberintos' },
+        { max: 35, icon: '🌋', name: 'Rutinas' },
+        { max: 40, icon: '🌍', name: 'Doble Rutina' },
+        { max: 45, icon: '⭐', name: 'Legendarias' },
+        { max: 50, icon: '🏆', name: 'Liga PokéCode' }
+      ],
+      medals: {
+        pokeblockly_roca: '🪨', pokeblockly_cascada: '💧', pokeblockly_trueno: '⚡',
+        pokeblockly_arcoiris: '🌈', pokeblockly_alma: '💖', pokeblockly_pantano: '🔮',
+        pokeblockly_volcan: '🌋', pokeblockly_tierra: '🌍', pokeblockly_elite: '⭐',
+        pokeblockly_maestro: '🏆'
+      }
+    },
+    craftblockly: {
+      title: '⛏️ Progreso por Niveles en CraftCode (50 Niveles)',
+      subtitle: 'Seguimiento automático del nivel actual, niveles superados, Cofre de ítems y logros de cada alumno.',
+      openLabel: '⛏️ Abrir CraftCode',
+      openPath: 'games/cyr/craftblockly/index.html',
+      collectionLabel: 'Cofre',
+      collectionTotalLabel: 'Objetos en cofre',
+      collectionIcon: '🧰',
+      barColor: '#5d9c3e',
+      zones: [
+        { max: 5,  icon: '🪵', name: 'Aldea y Bosque' },
+        { max: 10, icon: '⛏️', name: 'Minas Abandonadas' },
+        { max: 15, icon: '🔴', name: 'Redstone' },
+        { max: 20, icon: '🌿', name: 'Templo Jungla' },
+        { max: 25, icon: '💎', name: 'Monumento Oceánico' },
+        { max: 30, icon: '🔥', name: 'Fortaleza Nether' },
+        { max: 35, icon: '🪙', name: 'Bastión Piglin' },
+        { max: 40, icon: '🌌', name: 'Ciudad Antigua' },
+        { max: 45, icon: '👁️', name: 'Fortaleza End' },
+        { max: 50, icon: '🐉', name: 'Dragón del End' }
+      ],
+      medals: {
+        craftblockly_madera: '🪵', craftblockly_hierro: '⛏️', craftblockly_redstone: '🔴',
+        craftblockly_jungla: '🌿', craftblockly_diamante: '💎', craftblockly_nether: '🔥',
+        craftblockly_bastion: '🪙', craftblockly_warden: '🌌', craftblockly_end: '👁️',
+        craftblockly_dragon: '🐉'
+      }
+    }
+  };
+
+  const cfg = CONFIGS[gameId] || CONFIGS.pokeblockly;
+
+  container.innerHTML = `<div class="card"><p style="text-align:center; padding:16px;">Cargando progreso por niveles...</p></div>`;
+
+  try {
+    const rows = await getClassGameProgress(classId, gameId);
+    if (rows.length === 0) {
+      container.innerHTML = `<div class="card"><p class="empty-state">No hay alumnos en esta clase todavía.</p></div>`;
+      return;
+    }
+
+    const activeCount = rows.filter(r => r.levelsCompleted > 0 || r.currentLevel > 0).length;
+    const maxLevel = Math.max(...rows.map(r => r.highestLevel || 0));
+    const avgCompleted = (rows.reduce((s, r) => s + r.levelsCompleted, 0) / rows.length).toFixed(1);
+    const totalCaught = rows.reduce((s, r) => s + r.pokedexCount, 0);
+
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">${cfg.title}</h3>
+            <small style="color:var(--text-muted);">${cfg.subtitle}</small>
+          </div>
+          <a href="${cfg.openPath}?classId=${encodeURIComponent(classId)}" class="btn btn-secondary btn--sm" style="text-decoration:none;">
+            ${cfg.openLabel}
+          </a>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
+          <div style="border:2px solid var(--border); border-radius:8px; padding:10px; text-align:center; background:var(--bg-root);">
+            <div style="font-size:1.3rem; font-weight:900;">${activeCount} / ${rows.length}</div>
+            <small style="color:var(--text-muted);">Alumnos activos</small>
+          </div>
+          <div style="border:2px solid var(--border); border-radius:8px; padding:10px; text-align:center; background:var(--bg-root);">
+            <div style="font-size:1.3rem; font-weight:900;">Nivel ${maxLevel} / 50</div>
+            <small style="color:var(--text-muted);">Máximo alcanzado</small>
+          </div>
+          <div style="border:2px solid var(--border); border-radius:8px; padding:10px; text-align:center; background:var(--bg-root);">
+            <div style="font-size:1.3rem; font-weight:900;">${avgCompleted}</div>
+            <small style="color:var(--text-muted);">Media niveles superados</small>
+          </div>
+          <div style="border:2px solid var(--border); border-radius:8px; padding:10px; text-align:center; background:var(--bg-root);">
+            <div style="font-size:1.3rem; font-weight:900;">${totalCaught} ${cfg.collectionIcon}</div>
+            <small style="color:var(--text-muted);">${cfg.collectionTotalLabel}</small>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="ranking-table" style="width:100%;">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Alumno</th>
+                <th>Nivel actual</th>
+                <th>Superados</th>
+                <th>${cfg.collectionLabel}</th>
+                <th>Óptimos</th>
+                <th>Logros</th>
+                <th>Puntos</th>
+                <th>Última actividad</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, idx) => {
+                const lvlNum = r.currentLevel || r.highestLevel || 0;
+                const zone = cfg.zones.find(z => lvlNum <= z.max) || cfg.zones[0];
+                const pct = Math.min(100, Math.round((r.levelsCompleted / 50) * 100));
+                const isEmoji = r.photoURL && !r.photoURL.startsWith('http') && !r.photoURL.startsWith('/') && !r.photoURL.startsWith('data:');
+                const avHtml = isEmoji
+                  ? `<span class="ranking-avatar" style="display:inline-flex;align-items:center;justify-content:center;font-size:1rem;">${escapeHtml(r.photoURL)}</span>`
+                  : `<img class="ranking-avatar" src="${escapeHtml(r.photoURL)}" alt="">`;
+                const medalsHtml = (r.medals || []).map(id => cfg.medals[id] || '🎖️').join(' ') || '—';
+                const currentLabel = lvlNum === 0
+                  ? `<span style="color:var(--text-muted);">Sin empezar</span>`
+                  : `<strong>Nivel ${lvlNum}</strong> <small style="color:var(--text-muted);">(${zone.icon} ${zone.name})</small>`;
+
+                return `
+                  <tr>
+                    <td class="ranking-pos">${idx + 1}</td>
+                    <td class="ranking-name">${avHtml} ${escapeHtml(r.displayName)}</td>
+                    <td>${currentLabel}</td>
+                    <td>
+                      <div style="font-weight:800; font-size:0.85rem;">${r.levelsCompleted} / 50 (${pct}%)</div>
+                      <div style="width:110px; height:8px; background:#e2e8f0; border:1.5px solid #000; border-radius:99px; overflow:hidden; margin-top:3px;">
+                        <div style="width:${pct}%; height:100%; background:${cfg.barColor};"></div>
+                      </div>
+                    </td>
+                    <td><strong>${r.pokedexCount}</strong> / 50</td>
+                    <td>${r.optimalLevels > 0 ? `🌟 ${r.optimalLevels}` : '—'}</td>
+                    <td style="font-size:1.05rem;">${medalsHtml}</td>
+                    <td class="ranking-score">${r.score}</td>
+                    <td style="font-size:0.78rem; color:var(--text-muted);">${r.updatedAt ? timeAgo(r.updatedAt) : '—'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    console.error(`Error mostrando progreso de ${gameId}:`, err);
+    container.innerHTML = `<div class="card"><p style="color:var(--error);">Error al cargar el progreso: ${escapeHtml(err.message)}</p></div>`;
   }
 }
 

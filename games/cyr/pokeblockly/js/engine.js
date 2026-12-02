@@ -197,7 +197,7 @@ export class PokeSimulation {
    * Generador paso a paso seguro sobre el AST compilado.
    * Produce eventos { action, blockId, sensor, sensorResult, ok, won, failReason }
    */
-  *createStepper(ast, maxSteps = 260) {
+  *createStepper(ast, maxSteps = 450) {
     const functions = ast.functions || {};
     let ops = 0;
 
@@ -306,6 +306,11 @@ export class PokeCanvasRenderer {
     this.pokemonImg = null;
     this.pokemonImgLoaded = false;
 
+    // Avatar personalizado del usuario (imagen URL o emoji)
+    this.avatarImg = null;
+    this.avatarImgLoaded = false;
+    this.avatarEmoji = null;
+
     // Interpolación visual del entrenador
     this.visualX = 1;
     this.visualY = 1;
@@ -342,6 +347,45 @@ export class PokeCanvasRenderer {
       this.pokemonImgLoaded = false;
     };
     img.src = getPokemonSpriteUrl(sim.level.pokemonId);
+  }
+
+  /**
+   * Configura el avatar del usuario (URL de imagen/SVG o emoji) como cara del entrenador
+   */
+  setTrainerAvatar(rawAvatar, fallbackUrl = '') {
+    this.avatarImg = null;
+    this.avatarImgLoaded = false;
+    this.avatarEmoji = null;
+
+    const val = (rawAvatar || '').trim();
+    const isEmoji = Boolean(
+      val &&
+      !val.startsWith('http') &&
+      !val.startsWith('/') &&
+      !val.startsWith('data:')
+    );
+
+    if (isEmoji) {
+      this.avatarEmoji = val;
+      return;
+    }
+
+    const loadUrl = (url, nextFallback = '') => {
+      if (!url) return;
+      const img = new Image();
+      img.onload = () => {
+        this.avatarImg = img;
+        this.avatarImgLoaded = true;
+      };
+      img.onerror = () => {
+        if (nextFallback && nextFallback !== url) {
+          loadUrl(nextFallback, '');
+        }
+      };
+      img.src = url;
+    };
+
+    loadUrl(val || fallbackUrl, fallbackUrl);
   }
 
   syncTrainerImmediate() {
@@ -673,13 +717,13 @@ export class PokeCanvasRenderer {
     // Sombra
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
-    ctx.ellipse(cx, py + s * 0.84, s * 0.28, s * 0.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, py + s * 0.87, s * 0.3, s * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Flecha indicadora de orientación delante del entrenador
     const d = DIRS[dir];
-    const arrowX = cx + d.dx * (s * 0.39);
-    const arrowY = cy + d.dy * (s * 0.39);
+    const arrowX = cx + d.dx * (s * 0.42);
+    const arrowY = cy + d.dy * (s * 0.42);
     ctx.fillStyle = '#FFCB05';
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 1.8;
@@ -692,47 +736,87 @@ export class PokeCanvasRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Cuerpo (chaqueta azul entrenador)
+    // Cuerpo (chaqueta azul entrenador Pokémon)
     ctx.fillStyle = '#2563EB';
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(cx - s * 0.2, cy + s * 0.02 - bob, s * 0.4, s * 0.3, s * 0.08);
+    ctx.roundRect(cx - s * 0.21, cy + s * 0.1 - bob, s * 0.42, s * 0.28, s * 0.09);
     ctx.fill();
     ctx.stroke();
+    // Detalle blanco central de la chaqueta
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - s * 0.04, cy + s * 0.12 - bob, s * 0.08, s * 0.23);
 
-    // Cabeza
-    ctx.fillStyle = '#FDE0B6';
+    // Cabeza con el avatar del usuario
+    const headY = cy - s * 0.08 - bob;
+    const headR = s * 0.255;
+
+    ctx.fillStyle = this.avatarImgLoaded || this.avatarEmoji ? '#FFFFFF' : '#FDE0B6';
     ctx.beginPath();
-    ctx.arc(cx, cy - s * 0.08 - bob, s * 0.2, 0, Math.PI * 2);
+    ctx.arc(cx, headY, headR, 0, Math.PI * 2);
     ctx.fill();
+
+    if (this.avatarImgLoaded && this.avatarImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, headY, headR - 1, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = true;
+      // Voltear ligeramente si mira al oeste para darle más dinamismo
+      if (dir === 3) {
+        ctx.translate(cx, headY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(this.avatarImg, -headR, -headR, headR * 2, headR * 2);
+      } else {
+        ctx.drawImage(this.avatarImg, cx - headR, headY - headR, headR * 2, headR * 2);
+      }
+      ctx.restore();
+    } else if (this.avatarEmoji) {
+      ctx.save();
+      ctx.font = `${Math.round(headR * 1.45)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.avatarEmoji, cx, headY + s * 0.02);
+      ctx.restore();
+    } else if (dir !== 0) {
+      // Fallback clásico si no hay avatar
+      ctx.fillStyle = '#111827';
+      const ex = cx + d.dx * s * 0.06;
+      const ey = headY + s * 0.02;
+      ctx.fillRect(ex - s * 0.07, ey, Math.max(2, s * 0.045), Math.max(2, s * 0.055));
+      ctx.fillRect(ex + s * 0.03, ey, Math.max(2, s * 0.045), Math.max(2, s * 0.055));
+    }
+
+    // Contorno negro nítido de la cabeza
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(cx, headY, headR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Gorra roja Pokémon
+    // Gorra roja Pokémon posada en la parte superior (sin tapar la cara)
+    const capY = headY - headR * 0.56;
+    const capR = headR * 0.96;
     ctx.fillStyle = '#E3350D';
     ctx.beginPath();
-    ctx.arc(cx, cy - s * 0.13 - bob, s * 0.21, Math.PI, Math.PI * 2);
+    ctx.arc(cx, capY, capR, Math.PI * 1.05, Math.PI * 1.95);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
     // Emblema blanco de la gorra
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(cx - s * 0.06, cy - s * 0.26 - bob, s * 0.12, s * 0.07);
+    ctx.fillRect(cx - s * 0.06, capY - capR * 0.72, s * 0.12, s * 0.065);
 
     // Visera mirando hacia dir
     ctx.fillStyle = '#B91C1C';
     const brimX = cx + d.dx * s * 0.14;
-    const brimY = cy - s * 0.13 - bob + d.dy * s * 0.05;
-    ctx.fillRect(brimX - s * 0.12, brimY, s * 0.24, s * 0.06);
-
-    // Ojos si no mira totalmente al norte
-    if (dir !== 0) {
-      ctx.fillStyle = '#111827';
-      const ex = cx + d.dx * s * 0.06;
-      const ey = cy - s * 0.06 - bob;
-      ctx.fillRect(ex - s * 0.07, ey, Math.max(2, s * 0.045), Math.max(2, s * 0.055));
-      ctx.fillRect(ex + s * 0.03, ey, Math.max(2, s * 0.045), Math.max(2, s * 0.055));
-    }
+    const brimY = capY - s * 0.02 + d.dy * s * 0.03;
+    ctx.beginPath();
+    ctx.roundRect(brimX - s * 0.14, brimY, s * 0.28, s * 0.065, 3);
+    ctx.fill();
+    ctx.stroke();
   }
 
   _drawPokeball(ctx, cx, cy, r, rotation = 0, captured = false) {

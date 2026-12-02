@@ -20,6 +20,7 @@ body.page-pokecode {
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
+  padding-top: var(--navbar-height, 64px);
 }
 
 /* ── Barra Superior del Juego (HUD) ──────────────────────────────────── */
@@ -218,6 +219,38 @@ body.page-pokecode {
   font-family: var(--font-mono);
 }
 
+.level-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-nav-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid #000000;
+  background: #FFFFFF;
+  color: #000000;
+  font-size: 0.7rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 1.5px 1.5px 0 #000000;
+}
+
+.level-nav-btn:hover:not(:disabled) {
+  background: var(--poke-yellow);
+}
+
+.level-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .level-zone-tag {
   border: 2px solid #000000;
   color: #000000;
@@ -389,6 +422,304 @@ body.page-pokecode {
 .feedback--warn    { background: #FFEDD5; color: #9A3412; }
 .feedback--error   { background: #FEE2E2; color: #991B1B; }
 .feedback--success { background: #DCFCE7; color: #166534; }
+
+/* ── Barra Rápida de Capturados (Mini-Pokédex visible en pantalla) ───── */
+.captured-strip-card {
+  background: #FFFFFF;
+  border: 3px solid #000000;
+  border-radius: 12px;
+  padding: 9px 12px;
+  box-shadow: 5px 5px 0 #000000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.captured-strip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.captured-strip-title {
+  font-family: var(--font-heading);
+  font-size: 0.84rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.captured-strip-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.poke-btn--xs {
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  border-width: 2px;
+  box-shadow: 2px 2px 0 #000000;
+}
+
+.captured-belt {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.belt-slot {
+  height: 54px;
+  border: 2.5px solid #000000;
+  border-radius: 9px;
+  background: #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px 5px;
+  position: relative;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.belt-slot:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.belt-slot:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.belt-slot.is-caught {
+  background: #FEF9C3;
+}
+
+.belt-slot.is-current {
+  outline: 3px solid var(--poke-red);
+  outline-offset: 1px;
+}
+
+.belt-slot img {
+  width: 42px;
+  height: 42px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.belt-slot img.is-silhouette {
+  filter: brightness(0) opacity(0.26);
+}
+
+.belt-slot-num {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  font-family: var(--font-mono);
+  color: #1E293B;
+  line-height: 1;
+}
+
+/* ── Panel de 5 Niveles por Zona en el Mapa de Kanto ────────────────── */
+.zone-levels-panel {
+  margin-top: 14px;
+  background: #FFFFFF;
+  border: 3px solid #000000;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.zone-levels-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 2px dashed #CBD5E1;
+}
+
+.zone-levels-header h4 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zone-levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 9px;
+}
+
+.zone-level-card {
+  border: 2.5px solid #000000;
+  border-radius: 10px;
+  padding: 8px 9px;
+  background: #F8FAFC;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #000000;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.zone-level-card:hover:not(:disabled) {
+  transform: translate(-1px, -2px);
+  background: #FEF9C3;
+}
+
+.zone-level-card:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  background: #E2E8F0;
+}
+
+.zone-level-card.is-done    { background: #DCFCE7; }
+.zone-level-card.is-optimal { background: #FEF08A; }
+.zone-level-card.is-current { outline: 3px solid var(--poke-red); outline-offset: 1px; }
+
+.zone-level-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 900;
+  font-family: var(--font-mono);
+}
+
+.zone-level-sprite {
+  width: 52px;
+  height: 52px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.zone-level-sprite.is-silhouette {
+  filter: brightness(0) opacity(0.32);
+}
+
+.zone-level-card strong {
+  font-family: var(--font-heading);
+  font-size: 0.82rem;
+  line-height: 1.15;
+}
+
+.zone-level-card small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.15;
+}
+
+/* ── Filtros de la Pokédex ───────────────────────────────────────────── */
+.pokedex-filters-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.pokedex-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pokedex-zone-select {
+  border: 2.5px solid #000000;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #000000;
+}
+
+.pokedex-filter-btn {
+  border: 2.5px solid #000000;
+  border-radius: 99px;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 5px 13px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #000000;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.pokedex-filter-btn.is-active {
+  background: var(--poke-yellow);
+}
+
+.pokedex-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 18px;
+  border: 2.5px dashed #94A3B8;
+  border-radius: 12px;
+  background: #F8FAFC;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+/* ── Ilustración de fondo del Mapa de Kanto ──────────────────────────── */
+.kanto-terrain-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.map-node-here {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--poke-red);
+  color: #FFFFFF;
+  border: 2px solid #000000;
+  border-radius: 99px;
+  padding: 1px 6px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #000000;
+}
+
+.map-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
 
 /* ── Panel Derecho: Área de Trabajo Google Blockly ───────────────────── */
 .poke-editor-panel {
@@ -905,6 +1236,104 @@ body.page-pokecode {
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 4px;
+}
+
+/* ── Panel Docente de Progreso en PokéCode ───────────────────────────── */
+.teacher-prog-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.teacher-prog-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.teacher-kpi {
+  background: #FFFFFF;
+  border: 2.5px solid #000000;
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 3px 3px 0 #000000;
+  text-align: center;
+}
+
+.teacher-kpi strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.teacher-kpi small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.teacher-prog-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #FFFFFF;
+  border: 2.5px solid #000000;
+  font-size: 0.84rem;
+}
+
+.teacher-prog-table th {
+  background: var(--poke-slate);
+  color: #FFFFFF;
+  text-align: left;
+  padding: 9px 10px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  border-bottom: 2.5px solid #000000;
+}
+
+.teacher-prog-table td {
+  padding: 8px 10px;
+  border-bottom: 1.5px solid #E2E8F0;
+  vertical-align: middle;
+}
+
+.teacher-prog-student {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.teacher-prog-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #000000;
+  object-fit: cover;
+  background: #F1F5F9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.teacher-level-bar {
+  width: 110px;
+  height: 9px;
+  background: #E2E8F0;
+  border: 1.5px solid #000000;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.teacher-level-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2E9E45, #FFCB05);
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────── */

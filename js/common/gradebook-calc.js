@@ -36,6 +36,7 @@ export const DEFAULT_GAME_TARGET_SCORES = {
   kanban_hero:  100,
   databreach:   100,
   pokeblockly:  1000,
+  craftblockly: 1000,
   default:      100
 };
 
@@ -81,6 +82,7 @@ export function normalizeGameId(gid) {
   if (s === 'h3l4d0s') return 'helados';
   if (s === 'radio_trivial' || s === 'radio_trivial_cc') return 'cc_trivial';
   if (s === 'pokecode' || s === 'poke_blockly') return 'pokeblockly';
+  if (s === 'craftcode' || s === 'craft_blockly') return 'craftblockly';
   return s;
 }
 

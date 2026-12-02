@@ -38,17 +38,21 @@
       <span class="poke-hud-pill" title="Puntuación acumulada en PokéCode">🏆 <span id="hud-score-val">0 pts</span></span>
 
       <button type="button" class="poke-btn poke-btn--yellow" id="btn-open-map">
-        🗺️ Mapa de Región
+        🗺️ Mapa de Kanto
       </button>
 
       <button type="button" class="poke-btn poke-btn--dark" id="btn-open-pokedex">
         📖 Pokédex
-        <span class="pill-count" id="pokedex-count-badge">0/10</span>
-        <span class="pill-count" id="badges-count-badge" title="Medallas desbloqueadas">0/5</span>
+        <span class="pill-count" id="pokedex-count-badge">0/50</span>
+        <span class="pill-count" id="badges-count-badge" title="Medallas desbloqueadas">0/10</span>
       </button>
 
       <button type="button" class="poke-btn poke-btn--green" id="btn-save-class" title="Registrar tu puntuación actual en el cuaderno de tu clase">
         💾 Guardar en Clase
+      </button>
+
+      <button type="button" class="poke-btn poke-btn--blue" id="btn-teacher-progress" style="display:none;" title="Ver en tiempo real por qué nivel va cada alumno">
+        👨‍🏫 Progreso Alumnos
       </button>
     </div>
   </section>
@@ -61,11 +65,15 @@
       <header class="level-header-card">
         <div class="level-meta">
           <div class="level-tags">
-            <span class="level-num-badge" id="level-badge-num">Nivel 1 / 10</span>
-            <span class="level-zone-tag" id="level-zone-tag">🪨 Ruta 1 · Secuencias</span>
+            <div class="level-nav-group">
+              <button type="button" class="level-nav-btn" id="btn-prev-level" title="Nivel anterior" aria-label="Nivel anterior">◀</button>
+              <span class="level-num-badge" id="level-badge-num">Nivel 1 / 50</span>
+              <button type="button" class="level-nav-btn" id="btn-next-level" title="Nivel siguiente" aria-label="Nivel siguiente">▶</button>
+            </div>
+            <span class="level-zone-tag" id="level-zone-tag">🪨 Zona 1 · Secuencias</span>
           </div>
           <h2 id="level-title">Pueblo Paleta</h2>
-          <p id="level-subtitle">Primeros pasos con secuencias</p>
+          <p id="level-subtitle">Tu primera secuencia de pasos</p>
         </div>
 
         <div class="target-pokemon-box">
@@ -128,6 +136,24 @@
       <div class="feedback-banner feedback--info" id="feedback-banner" role="status" aria-live="polite">
         🎯 Misión: Conecta tus bloques y pulsa Ejecutar para capturar al Pokémon.
       </div>
+
+      <!-- Barra rápida de Pokémon Capturados + accesos directos a Kanto y Pokédex -->
+      <div class="captured-strip-card" aria-label="Pokémon capturados y accesos rápidos">
+        <div class="captured-strip-header">
+          <span class="captured-strip-title">
+            🎒 <span id="belt-zone-label">Zona 1</span> · Total: <span id="belt-caught-count">0 / 50</span>
+          </span>
+          <div class="captured-strip-actions">
+            <button type="button" class="poke-btn poke-btn--yellow poke-btn--xs" id="btn-inline-map">
+              🗺️ Mapa Kanto
+            </button>
+            <button type="button" class="poke-btn poke-btn--red poke-btn--xs" id="btn-inline-pokedex">
+              📖 Pokédex
+            </button>
+          </div>
+        </div>
+        <div class="captured-belt" id="captured-belt"></div>
+      </div>
     </section>
 
     <!-- PANEL DERECHO: Área de Trabajo de Google Blockly -->
@@ -151,19 +177,50 @@
     </section>
   </main>
 
-  <!-- MODAL: Mapa de Región Kanto-Code -->
+  <!-- MODAL: Mapa de Región Kanto -->
   <div class="poke-modal-backdrop" id="modal-map" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
     <div class="poke-modal">
       <div class="poke-modal-header poke-modal-header--blue">
-        <h3 id="map-modal-title">🗺️ Mapa de la Región Kanto-Code</h3>
+        <h3 id="map-modal-title">🗺️ Mapa de la Región de Kanto</h3>
         <button type="button" class="poke-modal-close" data-close-modal="modal-map" aria-label="Cerrar">✕</button>
       </div>
       <div class="poke-modal-body">
+        <div class="map-summary-bar">
+          <span id="map-summary-text">Haz clic en cualquier ciudad o ruta desbloqueada para viajar allí.</span>
+          <button type="button" class="poke-btn poke-btn--red poke-btn--xs" id="btn-map-to-pokedex">
+            📖 Ver mi Pokédex
+          </button>
+        </div>
         <div class="region-map-canvas">
+          <!-- Terreno estilizado de Kanto (mar, bosques, Monte Moon y Meseta Añil) -->
+          <svg class="kanto-terrain-svg" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Mar de Kanto -->
+            <rect x="0" y="0" width="1000" height="420" fill="#60A5FA"/>
+            <!-- Ondas del mar -->
+            <path d="M20 380 Q60 370 100 380 T180 380 M760 390 Q810 380 860 390 T960 390 M310 30 Q350 20 390 30 T470 30" stroke="rgba(255,255,255,0.45)" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <!-- Continente de Kanto -->
+            <path d="M40 360 C30 260, 55 180, 140 130 C230 80, 310 55, 440 60 C560 65, 650 50, 770 40 C860 30, 955 30, 965 110 C975 210, 945 310, 880 355 C790 395, 680 365, 590 340 C490 315, 410 350, 300 365 C190 380, 70 395, 40 360 Z"
+                  fill="#A7F3D0" stroke="#065F46" stroke-width="6"/>
+            <!-- Bosque Verde (oeste) -->
+            <ellipse cx="220" cy="225" rx="95" ry="75" fill="#4ADE80" opacity="0.7"/>
+            <!-- Bahía Celeste (norte-centro) -->
+            <ellipse cx="385" cy="145" rx="75" ry="52" fill="#38BDF8" opacity="0.65" stroke="#0284C7" stroke-width="3"/>
+            <!-- Cordillera Monte Moon -->
+            <polygon points="435,280 480,195 525,280" fill="#A8A29E" stroke="#44403C" stroke-width="4"/>
+            <polygon points="485,285 525,215 565,285" fill="#78716C" stroke="#44403C" stroke-width="4"/>
+            <!-- Meseta Añil / Calle Victoria (este) -->
+            <polygon points="845,220 905,115 955,220" fill="#FDBA74" stroke="#9A3412" stroke-width="4"/>
+            <polygon points="870,135 918,45 965,135" fill="#FDE047" stroke="#854D0E" stroke-width="4"/>
+            <!-- Zona Safari / Pantano (sur-este) -->
+            <ellipse cx="740" cy="295" rx="115" ry="58" fill="#86EFAC" opacity="0.75"/>
+          </svg>
           <svg class="region-map-lines" id="region-map-lines" aria-hidden="true"></svg>
           <div id="region-map-nodes"></div>
         </div>
-        <div class="region-zones-legend" id="region-zones-legend"></div>
+        <div class="zone-levels-panel" id="zone-levels-panel">
+          <div class="zone-levels-header" id="zone-levels-header"></div>
+          <div class="zone-levels-grid" id="zone-levels-grid"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -172,17 +229,32 @@
   <div class="poke-modal-backdrop" id="modal-pokedex" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pokedex-modal-title">
     <div class="poke-modal">
       <div class="poke-modal-header">
-        <h3 id="pokedex-modal-title">📖 Pokédex de Kanto-Code</h3>
+        <h3 id="pokedex-modal-title">📖 Pokédex de Kanto (50 Pokémon)</h3>
         <div style="display:flex; align-items:center; gap:10px;">
-          <span class="poke-hud-pill poke-hud-pill--xp" id="pokedex-progress-text">0 / 10 capturados</span>
+          <span class="poke-hud-pill poke-hud-pill--xp" id="pokedex-progress-text">0 / 50 capturados</span>
           <button type="button" class="poke-modal-close" data-close-modal="modal-pokedex" aria-label="Cerrar">✕</button>
         </div>
       </div>
       <div class="poke-modal-body">
-        <h4 class="pokedex-section-title">🎖️ Estuche de Medallas de Gimnasio</h4>
+        <h4 class="pokedex-section-title">🎖️ Estuche de Medallas de Kanto (10 Gimnasios y Liga)</h4>
         <div class="pokedex-badges-case" id="pokedex-badges-case"></div>
 
-        <h4 class="pokedex-section-title">🐾 Pokémon Registrados</h4>
+        <h4 class="pokedex-section-title">
+          <span>🐾 Pokémon de Kanto</span>
+          <button type="button" class="poke-btn poke-btn--yellow poke-btn--xs" id="btn-pokedex-to-map">
+            🗺️ Ir al Mapa de Kanto
+          </button>
+        </h4>
+        <div class="pokedex-filters-bar">
+          <div class="pokedex-filters" id="pokedex-filters" role="tablist" aria-label="Filtrar Pokédex">
+            <button type="button" class="pokedex-filter-btn is-active" data-dex-filter="all">Todos (50)</button>
+            <button type="button" class="pokedex-filter-btn" data-dex-filter="caught">✅ Mis Capturados (0)</button>
+            <button type="button" class="pokedex-filter-btn" data-dex-filter="missing">❓ Por Capturar (50)</button>
+          </div>
+          <select class="pokedex-zone-select" id="pokedex-zone-select" aria-label="Filtrar por zona">
+            <option value="all">🗺️ Todas las zonas</option>
+          </select>
+        </div>
         <div class="pokedex-grid" id="pokedex-grid"></div>
       </div>
     </div>
@@ -207,6 +279,27 @@
           <button type="button" class="poke-btn" id="btn-vic-replay">↺ Repetir nivel</button>
           <button type="button" class="poke-btn poke-btn--green" id="btn-vic-next">Siguiente Nivel →</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Panel Docente de Progreso por Alumno -->
+  <div class="poke-modal-backdrop" id="modal-teacher-progress" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="teacher-prog-title">
+    <div class="poke-modal">
+      <div class="poke-modal-header poke-modal-header--blue">
+        <h3 id="teacher-prog-title">👨‍🏫 Progreso de la Clase en PokéCode</h3>
+        <button type="button" class="poke-modal-close" data-close-modal="modal-teacher-progress" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="poke-modal-body">
+        <div class="teacher-prog-toolbar">
+          <label for="teacher-class-select" style="font-weight:800; font-size:0.85rem;">🏫 Clase:</label>
+          <select id="teacher-class-select" class="pokedex-zone-select" style="flex:1; max-width:340px;"></select>
+          <button type="button" class="poke-btn poke-btn--yellow poke-btn--xs" id="btn-refresh-teacher-prog">
+            🔄 Actualizar
+          </button>
+        </div>
+        <div id="teacher-prog-kpis" class="teacher-prog-kpis"></div>
+        <div id="teacher-prog-table-wrap" style="overflow-x:auto;"></div>
       </div>
     </div>
   </div>

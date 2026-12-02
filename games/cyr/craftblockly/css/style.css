@@ -1,0 +1,863 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   CRAFTCODE (CraftBlockly) — style.css
+   Estética Minecraft GUI Pixel-Art Auténtica + Integración StackClass
+═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --font-pixel:     'Silkscreen', var(--font-mono), monospace;
+  --mc-grass:       #5D9B37;
+  --mc-grass-hi:    #78BA48;
+  --mc-grass-dark:  #3B6E22;
+  --mc-dirt:        #866043;
+  --mc-dirt-dark:   #5E402B;
+  --mc-gui-bg:      #C6C6C6;
+  --mc-gui-hi:      #FFFFFF;
+  --mc-gui-shadow:  #555555;
+  --mc-slot-bg:     #8B8B8B;
+  --mc-slot-dark:   #373737;
+  --mc-stone:       #374151;
+  --mc-obsidian:    #171222;
+  --mc-diamond:     #2EE6D6;
+  --mc-gold:        #FACC15;
+  --mc-redstone:    #EF4444;
+  --mc-end:         #7E22CE;
+  --mc-cream:       #EFEAD8;
+}
+
+body.page-craftcode {
+  background-color: #DCD6C4;
+  background-image:
+    linear-gradient(90deg, rgba(0,0,0,0.035) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(0,0,0,0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  padding-top: var(--navbar-height, 64px);
+}
+
+/* ── Barra Superior Minecraft (Césped con dientes pixelados + Tierra) ── */
+.craft-topbar {
+  background-color: #7A5438;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Crect width='64' height='64' fill='%2379553A'/%3E%3Crect x='0' y='24' width='8' height='8' fill='%23866043'/%3E%3Crect x='16' y='32' width='8' height='8' fill='%236A4930'/%3E%3Crect x='32' y='24' width='8' height='8' fill='%23966C4A'/%3E%3Crect x='48' y='40' width='8' height='8' fill='%236A4930'/%3E%3Crect x='8' y='48' width='8' height='8' fill='%238E6545'/%3E%3Crect x='24' y='56' width='8' height='8' fill='%236A4930'/%3E%3Crect x='40' y='48' width='8' height='8' fill='%23866043'/%3E%3Crect x='56' y='24' width='8' height='8' fill='%236A4930'/%3E%3Crect x='24' y='40' width='4' height='4' fill='%239E9E9E'/%3E%3Crect x='52' y='52' width='4' height='4' fill='%239E9E9E'/%3E%3Crect x='0' y='0' width='64' height='14' fill='%235D9B37'/%3E%3Crect x='0' y='0' width='8' height='8' fill='%236EB043'/%3E%3Crect x='24' y='0' width='16' height='6' fill='%2374B847'/%3E%3Crect x='48' y='0' width='8' height='8' fill='%23538E30'/%3E%3Crect x='0' y='14' width='8' height='6' fill='%234B822A'/%3E%3Crect x='8' y='14' width='8' height='10' fill='%235D9B37'/%3E%3Crect x='16' y='14' width='8' height='4' fill='%234B822A'/%3E%3Crect x='24' y='14' width='8' height='8' fill='%23538E30'/%3E%3Crect x='32' y='14' width='8' height='12' fill='%234B822A'/%3E%3Crect x='40' y='14' width='8' height='6' fill='%235D9B37'/%3E%3Crect x='48' y='14' width='8' height='10' fill='%234B822A'/%3E%3Crect x='56' y='14' width='8' height='4' fill='%23538E30'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 64px 64px;
+  image-rendering: pixelated;
+  color: #FFFFFF;
+  border-bottom: 4px solid #1B120B;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+  padding: 12px 18px 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.craft-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.grass-block-logo {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #000000;
+  border-radius: 2px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23866043'/%3E%3Crect x='1' y='4' width='2' height='2' fill='%236A4930'/%3E%3Crect x='5' y='5' width='2' height='2' fill='%23966C4A'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%239E9E9E'/%3E%3Crect width='8' height='2' fill='%2368AA3E'/%3E%3Crect x='0' y='2' width='2' height='1' fill='%23538E30'/%3E%3Crect x='2' y='2' width='1' height='2' fill='%234B822A'/%3E%3Crect x='3' y='2' width='2' height='1' fill='%235D9B37'/%3E%3Crect x='5' y='2' width='1' height='2' fill='%234B822A'/%3E%3Crect x='6' y='2' width='2' height='1' fill='%23538E30'/%3E%3C/svg%3E");
+  background-size: cover;
+  image-rendering: pixelated;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.28), inset -2px -2px 0 rgba(0,0,0,0.35), 3px 3px 0 #000000;
+  flex-shrink: 0;
+}
+
+.craft-brand-text h1 {
+  font-family: var(--font-pixel);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  text-shadow: 2px 2px 0 #1A1109, -1px -1px 0 #1A1109;
+}
+
+.craft-brand-text small {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #F3F4F6;
+  opacity: 0.96;
+  display: block;
+  margin-top: 2px;
+  text-shadow: 1px 1px 0 #1A1109;
+}
+
+.craft-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Etiquetas HUD estilo Minecraft ──────────────────────────────────── */
+.craft-hud-pill {
+  background: #2B2B2B;
+  color: #FFFFFF;
+  border: 2.5px solid #000000;
+  border-radius: 2px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-family: var(--font-pixel);
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.16), inset -2px -2px 0 rgba(0,0,0,0.55), 2px 2px 0 #000000;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.craft-hud-pill--xp      { background: #3F7D20; color: #D9F99D; }
+.craft-hud-pill--diamond { background: #0E7490; color: #A5F3FC; }
+
+/* ── Botones Minecraft Biselados 3D ──────────────────────────────────── */
+.craft-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 2px;
+  border: 2.5px solid #000000;
+  background: #A6A6A6;
+  color: #FFFFFF;
+  font-family: var(--font-pixel);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-shadow: 1.5px 1.5px 0 rgba(0,0,0,0.75);
+  cursor: pointer;
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.42),
+    inset -2px -3px 0 rgba(0,0,0,0.36),
+    2px 2px 0 #000000;
+  transition: transform 0.08s ease, filter 0.1s ease;
+  white-space: nowrap;
+}
+
+.craft-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.craft-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0,0,0,0.35),
+    inset -2px -2px 0 rgba(255,255,255,0.22),
+    1px 1px 0 #000000;
+}
+
+.craft-btn:disabled { opacity: 0.48; cursor: not-allowed; filter: grayscale(40%); }
+
+.craft-btn--green   { background: #4E8E2F; color: #FFFFFF; }
+.craft-btn--diamond { background: #0EA5A8; color: #FFFFFF; }
+.craft-btn--gold    { background: #D99B16; color: #FFFFFF; }
+.craft-btn--purple  { background: #7E22CE; color: #FFFFFF; }
+.craft-btn--dark    { background: #4B4B52; color: #FFFFFF; }
+.craft-btn--xs      { padding: 4px 8px; font-size: 0.68rem; border-width: 2px; }
+.craft-btn.is-stop  { background: #C81E1E; color: #FFFFFF; }
+
+.pill-count {
+  background: #1E1E1E;
+  color: var(--mc-diamond);
+  border: 1px solid #000000;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 0.68rem;
+  font-family: var(--font-pixel);
+  text-shadow: none;
+}
+
+/* ── Pantalla Dividida Principal ─────────────────────────────────────── */
+.craft-workspace-shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(365px, 44%) 1fr;
+  gap: 14px;
+  padding: 14px 16px;
+  max-width: 1680px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: calc(100vh - 175px);
+}
+
+/* ── Panel Izquierdo ─────────────────────────────────────────────────── */
+.craft-stage-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.level-header-card {
+  background: var(--mc-gui-bg);
+  border: 3px solid #000000;
+  border-radius: 3px;
+  padding: 10px 13px;
+  box-shadow:
+    inset 3px 3px 0 var(--mc-gui-hi),
+    inset -3px -3px 0 var(--mc-gui-shadow),
+    4px 4px 0 rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.level-meta { min-width: 0; }
+.level-tags { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
+
+.level-nav-group { display: inline-flex; align-items: center; gap: 4px; }
+.level-nav-btn {
+  width: 24px; height: 24px; border-radius: 2px; border: 2px solid #000000;
+  background: #8B8B8B; color: #FFFFFF; font-size: 0.68rem; font-weight: 900;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0;
+  box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,0.4), inset -1.5px -2px 0 rgba(0,0,0,0.4);
+  text-shadow: 1px 1px 0 #000000;
+}
+.level-nav-btn:hover:not(:disabled) { background: var(--mc-grass); }
+.level-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.level-num-badge {
+  background: #1F1F24;
+  color: var(--mc-diamond);
+  border: 2px solid #000000;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-pixel);
+}
+
+.level-zone-tag {
+  border: 2px solid #000000;
+  color: #111827;
+  padding: 1px 8px;
+  border-radius: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.45);
+}
+
+.level-meta h2 {
+  font-family: var(--font-pixel);
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.2;
+  color: #1A1A1A;
+}
+.level-meta p { font-size: 0.82rem; color: #374151; font-weight: 600; margin: 3px 0 0 0; }
+
+/* Casilla de recompensa estilo Slot de Cofre Minecraft */
+.target-item-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #E7E3D7;
+  border: 2.5px solid #000000;
+  border-radius: 2px;
+  padding: 5px 10px 5px 6px;
+  box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #9A9589;
+}
+
+.target-item-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--mc-slot-bg);
+  border-top: 2.5px solid var(--mc-slot-dark);
+  border-left: 2.5px solid var(--mc-slot-dark);
+  border-right: 2.5px solid #FFFFFF;
+  border-bottom: 2.5px solid #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.target-item-box strong { display: block; font-size: 0.8rem; font-family: var(--font-heading); font-weight: 900; color: #111827; }
+
+.target-status {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1.5px solid #000000;
+  margin-top: 2px;
+}
+.target-status.is-locked { background: #FEF3C7; color: #92400E; }
+.target-status.is-caught { background: #DCFCE7; color: #166534; }
+
+/* ── Marco del Canvas Voxel (Deepslate / Obsidiana) ──────────────────── */
+.canvas-frame {
+  background: #23222A;
+  border: 3px solid #000000;
+  border-radius: 3px;
+  padding: 9px;
+  box-shadow:
+    inset 3px 3px 0 #454352,
+    inset -3px -3px 0 #111016,
+    4px 4px 0 rgba(0,0,0,0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.canvas-screen-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 390px;
+  border: 3px solid #000000;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #141418;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.5);
+}
+
+#craft-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.canvas-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #E5E7EB;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0 2px;
+}
+
+.legend-items { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.mc-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #17161C;
+  border: 1.5px solid #3F3E4B;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-size: 0.7rem;
+}
+
+.mc-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid #000000;
+  flex-shrink: 0;
+}
+.mc-swatch--mine    { background: #A87C4C; box-shadow: inset 2px 2px 0 #FACC15; }
+.mc-swatch--lava    { background: linear-gradient(135deg, #FACC15 0%, #EA580C 65%, #9A3412 100%); }
+.mc-swatch--diamond { background: #2EE6D6; box-shadow: inset 2px 2px 0 #ECFEFF; }
+.mc-swatch--portal  { background: #9333EA; box-shadow: inset 0 0 0 2px #1B112E; }
+
+/* ── Controles estilo Panel Piedra Minecraft ─────────────────────────── */
+.controls-card {
+  background: var(--mc-gui-bg);
+  border: 3px solid #000000;
+  border-radius: 3px;
+  padding: 10px 12px;
+  box-shadow:
+    inset 3px 3px 0 var(--mc-gui-hi),
+    inset -3px -3px 0 var(--mc-gui-shadow),
+    4px 4px 0 rgba(0,0,0,0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.controls-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.controls-row .craft-btn--run { flex: 1.4; min-width: 130px; font-size: 0.84rem; padding: 9px 14px; }
+
+.speed-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: #E8E4D8;
+  border: 2px solid #000000;
+  border-radius: 2px;
+  padding: 4px 8px;
+  box-shadow: inset 1.5px 1.5px 0 #FFFFFF, inset -1.5px -1.5px 0 #9E998B;
+}
+
+.speed-control select {
+  border: none; background: transparent; font-family: var(--font-heading);
+  font-weight: 800; font-size: 0.78rem; cursor: pointer; outline: none;
+}
+
+/* Feedback Banner */
+.feedback-banner {
+  border: 3px solid #000000;
+  border-radius: 3px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.38;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.5), 3px 3px 0 rgba(0,0,0,0.4);
+}
+
+.feedback--info    { background: #E0F7FA; color: #164E63; }
+.feedback--hint    { background: #FEF9C3; color: #713F12; }
+.feedback--warn    { background: #FFEDD5; color: #9A3412; }
+.feedback--error   { background: #FEE2E2; color: #991B1B; }
+.feedback--success { background: #DCFCE7; color: #166534; }
+
+/* ── Hotbar Clásica de Inventario Minecraft ──────────────────────────── */
+.hotbar-card {
+  background: var(--mc-gui-bg);
+  color: #1F1F1F;
+  border: 3px solid #000000;
+  border-radius: 3px;
+  padding: 9px 12px;
+  box-shadow:
+    inset 3px 3px 0 var(--mc-gui-hi),
+    inset -3px -3px 0 var(--mc-gui-shadow),
+    4px 4px 0 rgba(0,0,0,0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hotbar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hotbar-title {
+  font-family: var(--font-pixel);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #262626;
+}
+
+.hotbar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  background: #3A3A3A;
+  padding: 5px;
+  border: 2px solid #000000;
+}
+
+.hotbar-slot {
+  height: 52px;
+  border-top: 3px solid var(--mc-slot-dark);
+  border-left: 3px solid var(--mc-slot-dark);
+  border-right: 3px solid #FFFFFF;
+  border-bottom: 3px solid #FFFFFF;
+  border-radius: 0;
+  background: var(--mc-slot-bg);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  font-size: 1.6rem;
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.hotbar-slot:disabled { opacity: 0.52; cursor: not-allowed; }
+.hotbar-slot:hover:not(:disabled) { background: #9E9E9E; }
+.hotbar-slot.is-unlocked { background: #7D8B78; }
+.hotbar-slot.is-current  {
+  background: #6C7D8E;
+  outline: 3px solid #FFFFFF;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 2px #000000;
+  z-index: 2;
+}
+
+.hotbar-slot-num {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-family: var(--font-pixel);
+  color: #FFFFFF;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.hotbar-slot-icon.is-locked { filter: grayscale(100%) brightness(0.4); }
+
+/* ── Panel Derecho: Editor Blockly ───────────────────────────────────── */
+.craft-editor-panel {
+  background: #FFFFFF;
+  border: 3px solid #000000;
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 540px;
+}
+
+.editor-toolbar {
+  background: var(--mc-gui-bg);
+  border-bottom: 3px solid #000000;
+  box-shadow: inset 0 3px 0 #FFFFFF, inset 0 -2px 0 var(--mc-gui-shadow);
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.editor-toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.editor-title { font-family: var(--font-pixel); font-weight: 700; font-size: 0.86rem; color: #1E1E1E; }
+
+.block-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 2px solid #000000;
+  background: #FFFFFF;
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.block-counter-pill.status-ok   { background: #DCFCE7; color: #166534; }
+.block-counter-pill.status-warn { background: #FEF9C3; color: #854D0E; }
+.block-counter-pill.status-over { background: #FEE2E2; color: #991B1B; }
+
+#blockly-div { flex: 1; width: 100%; min-height: 490px; }
+.blocklySvg  { background-color: var(--mc-cream) !important; }
+
+/* ── Modales Minecraft (Estilo Cofre / Mesa de Crafteo) ──────────────── */
+.craft-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 18, 0.82);
+  z-index: 2500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.craft-modal-backdrop.is-open { display: flex; }
+
+.craft-modal {
+  background: #DFDCD2;
+  border: 4px solid #000000;
+  border-radius: 4px;
+  box-shadow:
+    inset 3px 3px 0 #FFFFFF,
+    inset -3px -3px 0 #7C7970,
+    10px 10px 0 rgba(0,0,0,0.65);
+  width: 100%;
+  max-width: 950px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: popIn 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.craft-modal--compact { max-width: 520px; }
+
+@keyframes popIn {
+  from { transform: scale(0.93); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.craft-modal-header {
+  background: var(--mc-grass-dark);
+  color: #FFFFFF;
+  border-bottom: 3px solid #000000;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.3);
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.craft-modal-header--purple { background: #5B1999; }
+.craft-modal-header--gold   { background: #CA8A04; color: #FFFFFF; }
+.craft-modal-header--dark   { background: #27272E; }
+
+.craft-modal-header h3 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.75);
+}
+
+.craft-modal-close {
+  width: 34px; height: 34px; border-radius: 2px; border: 2.5px solid #000000;
+  background: #A6A6A6; color: #FFFFFF; font-weight: 900; font-size: 1rem;
+  cursor: pointer;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.45), inset -2px -2px 0 rgba(0,0,0,0.4);
+  text-shadow: 1px 1px 0 #000000;
+}
+.craft-modal-close:hover { background: #DC2626; }
+
+.craft-modal-body { padding: 18px; overflow-y: auto; }
+
+/* ── Mapa de Dimensiones (Overworld → Nether → Deep Dark → End) ─────── */
+.map-summary-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 0.84rem; font-weight: 700;
+}
+
+.world-map-canvas {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border: 4px solid #000000;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #140A24;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.18);
+}
+
+.world-terrain-svg, .world-map-lines {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+
+.map-node {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 54px; height: 54px; border-radius: 2px;
+  border: 3px solid #000000; background: #C6C6C6;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #555555, 3px 3px 0 #000000;
+  transition: transform 0.12s ease;
+  padding: 0; font-size: 1.55rem;
+}
+.map-node:hover { transform: translate(-50%, -54%) scale(1.08); z-index: 5; }
+.map-node.node--done    { background: #A7F3D0; }
+.map-node.node--optimal { background: #FEF08A; }
+.map-node.node--locked  { background: #8B8B8B; opacity: 0.82; }
+.map-node.node--current { outline: 4px solid var(--mc-diamond); outline-offset: 2px; z-index: 4; }
+
+.map-node-here {
+  position: absolute; top: -25px; left: 50%; transform: translateX(-50%);
+  background: var(--mc-diamond); color: #000000; border: 2px solid #000000;
+  border-radius: 2px; padding: 1px 6px; font-size: 0.58rem; font-weight: 700;
+  font-family: var(--font-pixel);
+  white-space: nowrap; box-shadow: 2px 2px 0 #000000;
+}
+.map-node-num {
+  position: absolute; top: -8px; left: -6px;
+  background: #000000; color: var(--mc-gold); font-size: 0.64rem; font-weight: 700;
+  font-family: var(--font-pixel); width: 20px; height: 20px; border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+}
+.map-node-star { position: absolute; top: -10px; right: -8px; font-size: 0.92rem; }
+.map-node-label {
+  position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+  background: rgba(20, 20, 24, 0.92); color: #FFFFFF; border: 2px solid #000000;
+  border-radius: 2px; padding: 1px 6px; font-size: 0.66rem; font-weight: 800;
+  white-space: nowrap; pointer-events: none;
+}
+
+.zone-levels-panel {
+  margin-top: 14px; background: var(--mc-gui-bg); border: 3px solid #000000;
+  border-radius: 3px; padding: 12px 14px;
+  box-shadow: inset 3px 3px 0 #FFFFFF, inset -3px -3px 0 var(--mc-gui-shadow);
+}
+.zone-levels-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding-bottom: 8px;
+  border-bottom: 2px solid #7C7C7C;
+}
+.zone-levels-header h4 { margin: 0; font-family: var(--font-pixel); font-size: 0.88rem; font-weight: 700; }
+
+.zone-levels-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px;
+}
+
+.zone-level-card {
+  border: 2.5px solid #000000; border-radius: 2px; padding: 8px 9px;
+  background: #E8E5DC; display: flex; flex-direction: column; align-items: center;
+  text-align: center; gap: 4px; cursor: pointer;
+  box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #9A968A, 2px 2px 0 #000000;
+  transition: transform 0.1s ease;
+}
+.zone-level-card:hover:not(:disabled) { transform: translateY(-2px); background: #ECFEFF; }
+.zone-level-card:disabled { opacity: 0.55; cursor: not-allowed; background: #B5B5B5; }
+.zone-level-card.is-done    { background: #DCFCE7; }
+.zone-level-card.is-optimal { background: #FEF08A; }
+.zone-level-card.is-current { outline: 3px solid var(--mc-end); outline-offset: 1px; }
+
+.zone-level-top { width: 100%; display: flex; justify-content: space-between; font-size: 0.68rem; font-weight: 700; font-family: var(--font-pixel); }
+.zone-level-icon { font-size: 2rem; line-height: 1.1; }
+.zone-level-icon.is-locked { filter: grayscale(100%) opacity(0.4); }
+.zone-level-card strong { font-family: var(--font-heading); font-size: 0.82rem; line-height: 1.15; }
+.zone-level-card small  { font-size: 0.7rem; color: var(--text-muted); }
+
+/* ── Colección / Cofre Minecraft (50 Objetos + 10 Logros) ────────────── */
+.section-sub-title {
+  font-family: var(--font-pixel); font-size: 0.82rem; font-weight: 700;
+  margin: 0 0 10px 0; display: flex; align-items: center; justify-content: space-between;
+  color: #1F1F1F;
+}
+
+.badges-case {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 9px; margin-bottom: 18px;
+}
+
+.craft-badge-card {
+  border: 2.5px solid #000000; border-radius: 2px; padding: 8px 10px;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.6), inset -2px -2px 0 rgba(0,0,0,0.2), 2px 2px 0 #000000;
+}
+.craft-badge-card.is-earned { background: #FEF9C3; }
+.craft-badge-card.is-locked { background: #B8B8B8; opacity: 0.72; filter: grayscale(100%); }
+.craft-badge-icon { font-size: 1.55rem; flex-shrink: 0; }
+.craft-badge-info strong { display: block; font-size: 0.8rem; line-height: 1.15; }
+.craft-badge-info small  { font-size: 0.69rem; color: #475569; }
+
+.dex-filters-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.dex-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.dex-filter-btn {
+  border: 2px solid #000000; border-radius: 2px; background: #A6A6A6; color: #FFFFFF;
+  font-family: var(--font-pixel); font-size: 0.68rem; font-weight: 700;
+  text-shadow: 1px 1px 0 #000000;
+  padding: 5px 11px; cursor: pointer;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.38), inset -2px -2px 0 rgba(0,0,0,0.35);
+}
+.dex-filter-btn.is-active { background: #4E8E2F; }
+
+.dex-zone-select {
+  border: 2px solid #000000; border-radius: 2px; background: #FFFFFF; color: #000000;
+  font-family: var(--font-heading); font-size: 0.8rem; font-weight: 800;
+  padding: 5px 10px; cursor: pointer;
+}
+
+.craft-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px;
+}
+
+.craft-item-card {
+  border: 3px solid #000000; border-radius: 2px; padding: 11px;
+  background: var(--mc-gui-bg);
+  box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 var(--mc-gui-shadow), 3px 3px 0 rgba(0,0,0,0.45);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.craft-item-card.is-unknown { background: #B0B0B0; }
+
+.craft-item-top {
+  display: flex; justify-content: space-between; font-family: var(--font-pixel);
+  font-size: 0.66rem; font-weight: 700;
+}
+.craft-lvl-tag { background: #1E1E1E; color: var(--mc-diamond); padding: 1px 6px; border-radius: 2px; }
+
+.craft-icon-stage {
+  height: 76px; display: flex; align-items: center; justify-content: center;
+  background: var(--mc-slot-bg);
+  border-top: 3px solid var(--mc-slot-dark);
+  border-left: 3px solid var(--mc-slot-dark);
+  border-right: 3px solid #FFFFFF;
+  border-bottom: 3px solid #FFFFFF;
+  font-size: 2.6rem;
+}
+.craft-icon-stage.is-locked span { filter: grayscale(100%) brightness(0.35); }
+
+.craft-item-name { margin: 2px 0 0 0; font-family: var(--font-heading); font-size: 0.98rem; font-weight: 900; text-align: center; color: #111827; }
+.craft-rarity-pill {
+  align-self: center; border: 1.5px solid #000000; border-radius: 2px;
+  padding: 1px 8px; font-size: 0.66rem; font-family: var(--font-pixel); font-weight: 700;
+}
+.craft-item-desc { font-size: 0.78rem; color: #27272A; line-height: 1.35; margin: 2px 0; flex: 1; }
+.craft-item-meta {
+  border-top: 2px solid #8B8B8B; padding-top: 6px;
+  display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 800; color: #4C1D95;
+}
+
+.dex-empty-state {
+  grid-column: 1 / -1; text-align: center; padding: 28px 18px;
+  border: 2.5px dashed #6B7280; border-radius: 2px; background: #EFECE2; font-weight: 700;
+}
+
+/* ── Modal de Victoria ───────────────────────────────────────────────── */
+.victory-body { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.vic-icon-stage {
+  width: 124px; height: 124px; border-radius: 3px; border: 4px solid #000000;
+  background: radial-gradient(circle, #A855F7 0%, #6B21A8 68%, #1E1B4B 100%);
+  box-shadow: inset 3px 3px 0 rgba(255,255,255,0.35), 5px 5px 0 rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem;
+}
+.vic-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vic-pill { border: 2px solid #000000; border-radius: 2px; padding: 4px 11px; font-size: 0.76rem; font-weight: 800; }
+.vic-pill--gold  { background: #FEF08A; color: #713F12; }
+.vic-pill--blue  { background: #CFFAFE; color: #164E63; }
+.vic-pill--xp    { background: #DCFCE7; color: #166534; }
+.vic-pill--muted { background: #E2E8F0; color: #475569; }
+.vic-badge-banner {
+  background: #FEF9C3; border: 3px solid #000000; border-radius: 2px;
+  padding: 10px 14px; display: flex; align-items: center; gap: 12px; text-align: left;
+  box-shadow: inset 2px 2px 0 #FFFFFF, 3px 3px 0 rgba(0,0,0,0.45); width: 100%;
+}
+.vic-badge-icon { font-size: 2rem; }
+.vic-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+
+/* ── Panel Docente ───────────────────────────────────────────────────── */
+.teacher-prog-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.teacher-prog-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.teacher-kpi {
+  background: #FFFFFF; border: 2.5px solid #000000; border-radius: 2px; padding: 10px;
+  box-shadow: inset 2px 2px 0 #FFFFFF, 3px 3px 0 rgba(0,0,0,0.35); text-align: center;
+}
+.teacher-kpi strong { display: block; font-family: var(--font-pixel); font-size: 1rem; font-weight: 700; }
+.teacher-kpi small  { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; }
+.teacher-prog-table { width: 100%; border-collapse: collapse; background: #FFFFFF; border: 2.5px solid #000000; font-size: 0.84rem; }
+.teacher-prog-table th { background: #27272E; color: #FFFFFF; text-align: left; padding: 9px 10px; font-family: var(--font-pixel); font-size: 0.7rem; font-weight: 700; }
+.teacher-prog-table td { padding: 8px 10px; border-bottom: 1.5px solid #E2E8F0; vertical-align: middle; }
+.teacher-prog-student { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.teacher-prog-avatar {
+  width: 30px; height: 30px; border-radius: 2px; border: 2px solid #000000;
+  object-fit: cover; background: #F1F5F9; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
+}
+.teacher-level-bar { width: 110px; height: 9px; background: #374151; border: 1.5px solid #000000; border-radius: 0; overflow: hidden; margin-top: 3px; }
+.teacher-level-bar-fill { height: 100%; background: linear-gradient(90deg, #5D9B37, #84CC16); }
+
+@media (max-width: 1024px) {
+  .craft-workspace-shell { grid-template-columns: 1fr; }
+  .canvas-screen-wrap { max-height: 340px; }
+  .craft-editor-panel { min-height: 460px; }
+  .world-map-canvas { height: 310px; }
+}

@@ -38,6 +38,8 @@
   --game-moon-dark:         #038074;
   --game-pokeblockly:       #E3350D; /* Pokéball Red */
   --game-pokeblockly-dark:  #B71C1C;
+  --game-craftblockly:      #5D9C3E; /* Minecraft Grass */
+  --game-craftblockly-dark: #3B6E22;
 
   /* ── Semánticos ──────────────────────────────────────────── */
   --success:        #23A094;

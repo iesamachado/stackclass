@@ -52,8 +52,10 @@ CREATE TABLE IF NOT EXISTS users (
   avatar TEXT, subject_id TEXT REFERENCES subjects(id), guild_id TEXT,
   xp INTEGER DEFAULT 0, logros TEXT[] DEFAULT '{}',
   digital_wellbeing JSONB DEFAULT '{}',
+  game_progress JSONB DEFAULT '{}',
   created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS game_progress JSONB DEFAULT '{}';
 
 CREATE OR REPLACE FUNCTION update_updated_at() RETURNS TRIGGER AS $$
 BEGIN NEW.updated_at = now(); RETURN NEW; END;
@@ -751,6 +753,7 @@ BEGIN
     WHEN 'kanban_hero'  THEN v_base := 100; v_max_ref := 200;
     WHEN 'databreach'   THEN v_base := 100; v_max_ref := 5;
     WHEN 'pokeblockly'  THEN v_base := 100; v_max_ref := 1000;
+    WHEN 'craftblockly' THEN v_base := 100; v_max_ref := 1000;
     ELSE                     v_base := 70;  v_max_ref := 100;
   END CASE;
 
@@ -1101,22 +1104,69 @@ BEGIN
       IF p_score >= 100 AND NOT ('sabiondo' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'sabiondo'); v_medal_xp_bonus := v_medal_xp_bonus + 100;
       END IF;
-    -- PokéCode (PokéBlockly)
+    -- PokéCode (PokéBlockly · 50 niveles / 10 medallas)
     ELSIF p_event_id = 'pokeblockly' THEN
-      IF p_score >= 150 AND NOT ('pokeblockly_roca' = ANY(v_current_logros)) THEN
+      IF p_score >= 375 AND NOT ('pokeblockly_roca' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'pokeblockly_roca'); v_medal_xp_bonus := v_medal_xp_bonus + 50;
       END IF;
-      IF p_score >= 300 AND NOT ('pokeblockly_cascada' = ANY(v_current_logros)) THEN
+      IF p_score >= 750 AND NOT ('pokeblockly_cascada' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'pokeblockly_cascada'); v_medal_xp_bonus := v_medal_xp_bonus + 75;
       END IF;
-      IF p_score >= 500 AND NOT ('pokeblockly_trueno' = ANY(v_current_logros)) THEN
+      IF p_score >= 1125 AND NOT ('pokeblockly_trueno' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'pokeblockly_trueno'); v_medal_xp_bonus := v_medal_xp_bonus + 100;
       END IF;
-      IF p_score >= 700 AND NOT ('pokeblockly_arcoiris' = ANY(v_current_logros)) THEN
+      IF p_score >= 1500 AND NOT ('pokeblockly_arcoiris' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'pokeblockly_arcoiris'); v_medal_xp_bonus := v_medal_xp_bonus + 125;
       END IF;
-      IF p_score >= 900 AND NOT ('pokeblockly_maestro' = ANY(v_current_logros)) THEN
-        v_new_logros := array_append(v_new_logros, 'pokeblockly_maestro'); v_medal_xp_bonus := v_medal_xp_bonus + 250;
+      IF p_score >= 1875 AND NOT ('pokeblockly_alma' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_alma'); v_medal_xp_bonus := v_medal_xp_bonus + 150;
+      END IF;
+      IF p_score >= 2250 AND NOT ('pokeblockly_pantano' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_pantano'); v_medal_xp_bonus := v_medal_xp_bonus + 175;
+      END IF;
+      IF p_score >= 2625 AND NOT ('pokeblockly_volcan' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_volcan'); v_medal_xp_bonus := v_medal_xp_bonus + 200;
+      END IF;
+      IF p_score >= 3000 AND NOT ('pokeblockly_tierra' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_tierra'); v_medal_xp_bonus := v_medal_xp_bonus + 225;
+      END IF;
+      IF p_score >= 3375 AND NOT ('pokeblockly_elite' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_elite'); v_medal_xp_bonus := v_medal_xp_bonus + 250;
+      END IF;
+      IF p_score >= 3750 AND NOT ('pokeblockly_maestro' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'pokeblockly_maestro'); v_medal_xp_bonus := v_medal_xp_bonus + 400;
+      END IF;
+    -- CraftCode (CraftBlockly · 50 niveles avanzados / 10 medallas)
+    ELSIF p_event_id = 'craftblockly' THEN
+      IF p_score >= 375 AND NOT ('craftblockly_madera' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_madera'); v_medal_xp_bonus := v_medal_xp_bonus + 60;
+      END IF;
+      IF p_score >= 750 AND NOT ('craftblockly_hierro' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_hierro'); v_medal_xp_bonus := v_medal_xp_bonus + 85;
+      END IF;
+      IF p_score >= 1125 AND NOT ('craftblockly_redstone' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_redstone'); v_medal_xp_bonus := v_medal_xp_bonus + 110;
+      END IF;
+      IF p_score >= 1500 AND NOT ('craftblockly_jungla' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_jungla'); v_medal_xp_bonus := v_medal_xp_bonus + 135;
+      END IF;
+      IF p_score >= 1875 AND NOT ('craftblockly_diamante' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_diamante'); v_medal_xp_bonus := v_medal_xp_bonus + 160;
+      END IF;
+      IF p_score >= 2250 AND NOT ('craftblockly_nether' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_nether'); v_medal_xp_bonus := v_medal_xp_bonus + 185;
+      END IF;
+      IF p_score >= 2625 AND NOT ('craftblockly_bastion' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_bastion'); v_medal_xp_bonus := v_medal_xp_bonus + 210;
+      END IF;
+      IF p_score >= 3000 AND NOT ('craftblockly_warden' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_warden'); v_medal_xp_bonus := v_medal_xp_bonus + 240;
+      END IF;
+      IF p_score >= 3375 AND NOT ('craftblockly_end' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_end'); v_medal_xp_bonus := v_medal_xp_bonus + 280;
+      END IF;
+      IF p_score >= 3750 AND NOT ('craftblockly_dragon' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'craftblockly_dragon'); v_medal_xp_bonus := v_medal_xp_bonus + 450;
       END IF;
     END IF;
 
