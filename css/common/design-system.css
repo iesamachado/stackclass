@@ -40,6 +40,8 @@
   --game-pokeblockly-dark:  #B71C1C;
   --game-craftblockly:      #5D9C3E; /* Minecraft Grass */
   --game-craftblockly-dark: #3B6E22;
+  --game-robloxblockly:      #00A2FF; /* Roblox Studio Blue */
+  --game-robloxblockly-dark: #0074BD;
 
   /* ── Semánticos ──────────────────────────────────────────── */
   --success:        #23A094;

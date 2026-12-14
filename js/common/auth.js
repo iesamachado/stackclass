@@ -486,6 +486,14 @@ export async function incrementDigitalWellbeing(uid, type, specificId) {
   }
 
   // 2. BLOQUEO PREVIO: Límite diario de 5 partidas / intentos
+  //    En los juegos de programación por bloques (PokéCode, CraftCode y BloxCode),
+  //    el bienestar digital se aplica por ejercicio completado fuera del horario escolar
+  //    (L–V 08:00–14:30 ilimitado; en casa máximo 5 ejercicios/día por tanda) mediante
+  //    blockly-wellbeing.js, para no bloquear el uso ilimitado en clase ni al guardar progreso.
+  if (type === 'game' && ['pokeblockly', 'craftblockly', 'robloxblockly'].includes(specificId)) {
+    return true;
+  }
+
   const count = await checkDigitalWellbeing(uid, type, specificId);
   if (count >= 5) {
     document.querySelectorAll('button[id*="start"], button[id*="play"], .btn-start, #btn-start, #btnCreateLive').forEach(btn => {

@@ -1,0 +1,831 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   BLOXCODE (RobloxBlockly) — style.css
+   Estética Roblox Studio & Obby Neo-Brutalista + Integración StackClass
+═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --rbx-blue:      #00A2FF;
+  --rbx-blue-dark: #0074BD;
+  --rbx-navy:      #0F172A;
+  --rbx-slate:     #1E293B;
+  --rbx-robux:     #FACC15;
+  --rbx-green:     #22C55E;
+  --rbx-purple:    #7E22CE;
+  --rbx-red:       #EF4444;
+  --rbx-cyan:      #06B6D4;
+}
+
+body.page-bloxcode {
+  background-color: #E2E8F0;
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.08) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  padding-top: var(--navbar-height, 64px);
+}
+
+/* ── Barra Superior Roblox Studio ────────────────────────────────────── */
+.blox-topbar {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0369A1 100%);
+  color: #FFFFFF;
+  border-bottom: 4px solid #000000;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.blox-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.blox-logo {
+  width: 40px;
+  height: 40px;
+  background: var(--rbx-blue);
+  border: 3px solid #000000;
+  border-radius: 9px;
+  transform: rotate(12deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0 #000000;
+  flex-shrink: 0;
+}
+
+.blox-logo span {
+  width: 14px;
+  height: 14px;
+  background: #FFFFFF;
+  border: 2.5px solid #000000;
+  border-radius: 2px;
+  display: block;
+}
+
+.blox-brand-text h1 {
+  font-size: 1.12rem;
+  font-weight: 900;
+  line-height: 1.15;
+  margin: 0;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+}
+
+.blox-brand-text small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #BAE6FD;
+  display: block;
+  margin-top: 2px;
+}
+
+.blox-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.blox-hud-pill {
+  background: #0F172A;
+  color: #FFFFFF;
+  border: 2.5px solid #000000;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 #000000;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.blox-hud-pill--xp    { background: #FEF08A; color: #111827; }
+.blox-hud-pill--robux { background: #FACC15; color: #111827; }
+.blox-hud-pill--keys  { background: #BAE6FD; color: #0C4A6E; }
+
+/* ── Botones Roblox Neo-Brutalistas ──────────────────────────────────── */
+.blox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 2.5px solid #000000;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #000000;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+  white-space: nowrap;
+}
+
+.blox-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.blox-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000000;
+}
+
+.blox-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.blox-btn--green  { background: #22C55E; color: #FFFFFF; }
+.blox-btn--cyan   { background: #00A2FF; color: #FFFFFF; }
+.blox-btn--gold   { background: #FACC15; color: #111827; }
+.blox-btn--dark   { background: #1E293B; color: #FFFFFF; }
+.blox-btn--purple { background: #7E22CE; color: #FFFFFF; }
+.blox-btn--run.is-stop { background: #EF4444; color: #FFFFFF; }
+.blox-btn--xs { padding: 4px 9px; font-size: 0.74rem; border-radius: 8px; box-shadow: 2px 2px 0 #000; }
+
+.pill-count {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+}
+
+/* ── Shell Pantalla Dividida ─────────────────────────────────────────── */
+.blox-workspace-shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(360px, 470px) 1fr;
+  gap: 14px;
+  padding: 14px 16px;
+  max-width: 1680px;
+  width: 100%;
+  margin: 0 auto;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .blox-workspace-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
+.blox-stage-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── Cabecera de Nivel ───────────────────────────────────────────────── */
+.level-header-card {
+  background: #FFFFFF;
+  border: 3px solid #000000;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #000000;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.level-meta { min-width: 0; flex: 1; }
+
+.level-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.level-nav-group {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid #000;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0F172A;
+  color: #FFF;
+}
+
+.level-nav-btn {
+  border: none;
+  background: transparent;
+  color: #FFFFFF;
+  padding: 3px 8px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.level-nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
+.level-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.level-num-badge {
+  padding: 3px 8px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  border-left: 1.5px solid rgba(255,255,255,0.2);
+  border-right: 1.5px solid rgba(255,255,255,0.2);
+}
+
+.level-zone-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 2px solid #000;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: var(--rbx-blue);
+}
+
+.level-meta h2 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 900;
+  color: #0F172A;
+}
+
+.level-meta p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.target-item-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #F8FAFC;
+  border: 2px solid #000;
+  border-radius: 10px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+}
+
+.target-item-icon { font-size: 1.85rem; line-height: 1; }
+.target-item-box strong { display: block; font-size: 0.78rem; color: #0F172A; }
+
+.target-status {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.target-status.is-locked { background: #FEF3C7; color: #92400E; }
+.target-status.is-caught { background: #DCFCE7; color: #166534; }
+
+/* ── Marco del Canvas Roblox ─────────────────────────────────────────── */
+.canvas-frame {
+  background: #0F172A;
+  border: 3px solid #000000;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #000000;
+  padding: 10px;
+}
+
+.canvas-screen-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #020617;
+  border: 2px solid #334155;
+  border-radius: 10px;
+  padding: 6px;
+  overflow: hidden;
+}
+
+#blox-canvas {
+  display: block;
+  border-radius: 6px;
+}
+
+.canvas-legend {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #CBD5E1;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.rbx-chip { display: inline-flex; align-items: center; gap: 5px; }
+.rbx-sw {
+  width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid #FFF;
+}
+.rbx-sw--jump   { background: #EF4444; }
+.rbx-sw--void   { background: #020617; border-color: #38BDF8; }
+.rbx-sw--term   { background: #00E5FF; }
+.rbx-sw--portal { background: #A855F7; }
+
+.vars-live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #1E293B;
+  border: 1.5px solid #38BDF8;
+  border-radius: 8px;
+  padding: 5px 10px;
+  color: #E0F2FE;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.vars-live-bar strong { color: #FACC15; }
+
+/* ── Controles ───────────────────────────────────────────────────────── */
+.controls-card {
+  background: #FFFFFF;
+  border: 3px solid #000000;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #000000;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.controls-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.controls-row .blox-btn--run { flex: 1; }
+
+.speed-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.speed-control select {
+  border: 2px solid #000;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-weight: 700;
+  background: #F8FAFC;
+}
+
+/* ── Banner de Feedback ──────────────────────────────────────────────── */
+.feedback-banner {
+  border: 3px solid #000;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #000;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.feedback--info    { background: #E0F2FE; color: #0C4A6E; }
+.feedback--success { background: #DCFCE7; color: #14532D; }
+.feedback--warn    { background: #FEF3C7; color: #92400E; }
+.feedback--error   { background: #FEE2E2; color: #991B1B; }
+.feedback--hint    { background: #F3E8FF; color: #581C87; }
+
+/* ── Hotbar de Zona ──────────────────────────────────────────────────── */
+.hotbar-card {
+  background: #FFFFFF;
+  border: 3px solid #000;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #000;
+  padding: 10px 12px;
+}
+
+.hotbar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hotbar-title { font-size: 0.78rem; font-weight: 900; color: #0F172A; }
+
+.hotbar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.hotbar-slot {
+  position: relative;
+  border: 2.5px solid #000;
+  border-radius: 10px;
+  background: #F1F5F9;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #000;
+  transition: transform 0.1s ease;
+}
+.hotbar-slot:hover:not(:disabled) { transform: translateY(-2px); }
+.hotbar-slot:disabled { opacity: 0.45; cursor: not-allowed; }
+.hotbar-slot.is-unlocked { background: #DCFCE7; }
+.hotbar-slot.is-current  { background: #DBEAFE; border-color: #00A2FF; box-shadow: 0 0 0 2px #000; }
+.hotbar-slot-num { position: absolute; top: 3px; left: 5px; font-size: 0.65rem; font-weight: 900; color: #475569; }
+.hotbar-slot-icon { font-size: 1.55rem; line-height: 1.2; }
+.hotbar-slot-icon.is-locked { filter: grayscale(1) opacity(0.45); }
+
+/* ── Panel Derecho: Editor Blockly ───────────────────────────────────── */
+.blox-editor-panel {
+  background: #FFFFFF;
+  border: 3px solid #000000;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 #000000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 670px;
+  height: calc(100vh - 165px);
+}
+
+.editor-toolbar {
+  background: #0F172A;
+  color: #FFFFFF;
+  padding: 9px 14px;
+  border-bottom: 3px solid #000;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.editor-toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.editor-title { font-weight: 900; font-size: 0.92rem; }
+
+.block-counter-pill {
+  background: #1E293B;
+  border: 2px solid #475569;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #E2E8F0;
+}
+.block-counter-pill.status-ok   { background: #14532D; border-color: #22C55E; color: #DCFCE7; }
+.block-counter-pill.status-warn { background: #78350F; border-color: #F59E0B; color: #FEF3C7; }
+.block-counter-pill.status-over { background: #7F1D1D; border-color: #EF4444; color: #FEE2E2; }
+
+#blockly-div {
+  flex: 1;
+  width: 100%;
+  min-height: 580px;
+}
+
+/* ── Modales ─────────────────────────────────────────────────────────── */
+.blox-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.blox-modal-backdrop.is-open { display: flex; }
+
+.blox-modal {
+  background: #FFFFFF;
+  border: 3px solid #000;
+  border-radius: 16px;
+  box-shadow: 7px 7px 0 #000;
+  width: 100%;
+  max-width: 960px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.blox-modal--compact { max-width: 480px; }
+
+.blox-modal-header {
+  background: var(--rbx-blue);
+  color: #FFFFFF;
+  border-bottom: 3px solid #000;
+  padding: 13px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.blox-modal-header--dark   { background: #0F172A; }
+.blox-modal-header--blue   { background: #0284C7; }
+.blox-modal-header--purple { background: #6B21A8; }
+.blox-modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+
+.blox-modal-close {
+  border: 2px solid #000;
+  background: #FFFFFF;
+  color: #0F172A;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.blox-modal-body {
+  padding: 16px;
+  overflow-y: auto;
+}
+
+/* ── Mapa del Metaverso ──────────────────────────────────────────────── */
+.map-summary-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #334155;
+}
+
+.world-map-canvas {
+  position: relative;
+  width: 100%;
+  height: 290px;
+  border: 3px solid #000;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.world-terrain-svg,
+.world-map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid #000;
+  border-radius: 12px;
+  background: #FFFFFF;
+  padding: 5px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  box-shadow: 3px 3px 0 #000;
+  font-weight: 800;
+  min-width: 72px;
+  z-index: 3;
+}
+.map-node.node--done    { background: #DCFCE7; }
+.map-node.node--optimal { background: #FEF08A; }
+.map-node.node--locked  { background: #CBD5E1; opacity: 0.78; }
+.map-node.node--current { outline: 3px solid #00A2FF; transform: translate(-50%, -50%) scale(1.08); z-index: 5; }
+.map-node-num   { position: absolute; top: -8px; left: -8px; background: #0F172A; color: #FFF; font-size: 0.65rem; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #000; }
+.map-node-label { font-size: 0.63rem; color: #0F172A; white-space: nowrap; }
+.map-node-here  { position: absolute; top: -22px; background: #00A2FF; color: #FFF; font-size: 0.62rem; padding: 1px 6px; border-radius: 999px; border: 1.5px solid #000; white-space: nowrap; }
+.map-node-star  { position: absolute; top: -8px; right: -8px; font-size: 0.8rem; }
+
+.zone-levels-panel {
+  border: 2.5px solid #000;
+  border-radius: 12px;
+  padding: 12px;
+  background: #F8FAFC;
+}
+.zone-levels-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.zone-levels-header h4 { margin: 0; font-size: 0.96rem; font-weight: 900; }
+
+.zone-levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.zone-level-card {
+  border: 2px solid #000;
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 9px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 2px 2px 0 #000;
+}
+.zone-level-card:disabled { opacity: 0.5; cursor: not-allowed; }
+.zone-level-card.is-done    { background: #DCFCE7; }
+.zone-level-card.is-optimal { background: #FEF9C3; }
+.zone-level-card.is-current { border-color: #00A2FF; box-shadow: 0 0 0 2px #00A2FF; }
+.zone-level-top { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 900; color: #475569; }
+.zone-level-icon { font-size: 1.6rem; }
+.zone-level-icon.is-locked { filter: grayscale(1) opacity(0.5); }
+.zone-level-card strong { font-size: 0.82rem; color: #0F172A; }
+.zone-level-card small  { font-size: 0.72rem; color: #475569; }
+
+/* ── Inventario & Insignias ──────────────────────────────────────────── */
+.section-sub-title {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+  font-weight: 900;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.badges-case {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.blox-badge-card {
+  border: 2px solid #000;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #F8FAFC;
+}
+.blox-badge-card.is-earned { background: #FEF9C3; box-shadow: 2px 2px 0 #000; }
+.blox-badge-card.is-locked { opacity: 0.55; }
+.blox-badge-icon { font-size: 1.45rem; }
+.blox-badge-info strong { display: block; font-size: 0.78rem; }
+.blox-badge-info small  { font-size: 0.68rem; color: #475569; }
+
+.dex-filters-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.dex-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.dex-filter-btn {
+  border: 2px solid #000;
+  border-radius: 8px;
+  background: #F1F5F9;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dex-filter-btn.is-active { background: #00A2FF; color: #FFFFFF; }
+.dex-zone-select {
+  border: 2px solid #000;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.blox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.blox-item-card {
+  border: 2.5px solid #000;
+  border-radius: 12px;
+  background: #FFFFFF;
+  padding: 10px;
+  box-shadow: 3px 3px 0 #000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.blox-item-card.is-unknown { background: #F1F5F9; opacity: 0.75; }
+.blox-item-top { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 900; color: #475569; }
+.blox-icon-stage {
+  height: 54px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 2px dashed #CBD5E1;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+}
+.blox-icon-stage.is-locked { filter: grayscale(1) opacity(0.35); }
+.blox-item-name { margin: 0; font-size: 0.88rem; font-weight: 900; }
+.blox-rarity-pill {
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.blox-item-desc { margin: 0; font-size: 0.74rem; color: #475569; flex: 1; }
+.blox-item-meta { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 800; color: #0F172A; border-top: 1px solid #E2E8F0; padding-top: 5px; }
+.dex-empty-state { grid-column: 1 / -1; text-align: center; padding: 28px; font-weight: 800; color: #64748B; }
+
+/* ── Victoria ────────────────────────────────────────────────────────── */
+.victory-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.vic-icon-stage {
+  width: 82px;
+  height: 82px;
+  border-radius: 18px;
+  border: 3px solid #000;
+  background: #FEF9C3;
+  box-shadow: 4px 4px 0 #000;
+  display: grid;
+  place-items: center;
+  font-size: 2.8rem;
+}
+.vic-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vic-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid #000;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.vic-pill--gold  { background: #FEF08A; color: #111827; }
+.vic-pill--blue  { background: #DBEAFE; color: #1E40AF; }
+.vic-pill--xp    { background: #DCFCE7; color: #166534; }
+.vic-pill--muted { background: #E2E8F0; color: #475569; }
+.vic-badge-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: #FEF3C7;
+  border: 2px solid #000;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+}
+.vic-badge-icon { font-size: 1.8rem; }
+.vic-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+/* ── Panel Docente ───────────────────────────────────────────────────── */
+.teacher-prog-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.teacher-prog-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.teacher-kpi {
+  border: 2px solid #000;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  background: #F8FAFC;
+}
+.teacher-kpi strong { display: block; font-size: 1.15rem; font-weight: 900; }
+.teacher-kpi small  { font-size: 0.74rem; color: #64748B; }
+.teacher-prog-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.teacher-prog-table th, .teacher-prog-table td { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+.teacher-prog-table th { background: #F1F5F9; font-weight: 900; }
+.teacher-prog-student { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.teacher-prog-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1.5px solid #000; display: inline-grid; place-items: center; background: #E2E8F0; }
+.teacher-level-bar { width: 100%; height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.teacher-level-bar-fill { height: 100%; background: var(--rbx-blue); }

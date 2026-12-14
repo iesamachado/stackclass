@@ -6,6 +6,16 @@
 
 import { requireGameAccess } from '../../../../js/common/auth.js';
 import {
+  createBlocklyWellbeingController,
+  mergeHomeDaily,
+  normalizeHomeDaily
+} from '../../../../js/common/blockly-wellbeing.js';
+import {
+  createJsModeController,
+  getJsBadgesForGame,
+  getUnlockedJsBadges
+} from '../../../../js/common/blockly-js-mode.js';
+import {
   saveGameResult,
   getUserGameProgress,
   saveUserGameProgress,
@@ -53,6 +63,8 @@ let workspace = null;
 let currentLevel = LEVELS[0];
 let sim = null;
 let renderer = null;
+let wellbeing = null;
+let jsMode = null;
 
 let isRunning = false;
 let stopRequested = false;
@@ -66,9 +78,12 @@ let selectedMapZoneId = 'roca';
 // ── Progreso Persistido (localStorage por usuario) ──────────────────────
 const DEFAULT_PROGRESS = () => ({
   completedLevels: {},   // { [levelId]: { bestBlocks, optimal, score, xpAwarded, capturedAt } }
+  jsCompletedLevels: {}, // { [levelId]: { bestLines, completedAt } }
   pokedex: [],           // [dexId, ...]
   medalsUnlocked: [],    // [medalId, ...]
   savedWorkspaces: {},   // { [levelId]: jsonString }
+  savedJsCode: {},       // { [levelId]: jsSourceString }
+  homeDaily: null,       // { date: 'YYYY-MM-DD', levels: [levelId, ...] }
   lastLevelId: 1
 });
 
@@ -88,9 +103,12 @@ function loadProgress() {
         ...DEFAULT_PROGRESS(),
         ...parsed,
         completedLevels: parsed.completedLevels || {},
+        jsCompletedLevels: parsed.jsCompletedLevels || {},
         pokedex: Array.isArray(parsed.pokedex) ? parsed.pokedex : [],
         medalsUnlocked: Array.isArray(parsed.medalsUnlocked) ? parsed.medalsUnlocked : [],
-        savedWorkspaces: parsed.savedWorkspaces || {}
+        savedWorkspaces: parsed.savedWorkspaces || {},
+        savedJsCode: parsed.savedJsCode || {},
+        homeDaily: normalizeHomeDaily(parsed.homeDaily)
       };
       return;
     }
@@ -119,6 +137,8 @@ function buildCloudProgressPayload() {
 
   return {
     completedLevels: progress.completedLevels,
+    jsCompletedLevels: progress.jsCompletedLevels || {},
+    jsLevelsCompleted: Object.keys(progress.jsCompletedLevels || {}).length,
     pokedex: progress.pokedex,
     medalsUnlocked: progress.medalsUnlocked,
     lastLevelId: currentLevel?.id || progress.lastLevelId || 1,
@@ -127,7 +147,8 @@ function buildCloudProgressPayload() {
     levelsCompleted: completedIds.length,
     optimalLevels,
     pokedexCount: progress.pokedex.length,
-    totalScore: computeTotalScore()
+    totalScore: computeTotalScore(),
+    homeDaily: normalizeHomeDaily(progress.homeDaily)
   };
 }
 
@@ -160,6 +181,10 @@ function mergeCloudProgress(cloud) {
   if (cloud.lastLevelId && Number(cloud.lastLevelId) > (progress.lastLevelId || 1)) {
     progress.lastLevelId = Number(cloud.lastLevelId);
   }
+  if (cloud.jsCompletedLevels && typeof cloud.jsCompletedLevels === 'object') {
+    progress.jsCompletedLevels = { ...(progress.jsCompletedLevels || {}), ...cloud.jsCompletedLevels };
+  }
+  progress.homeDaily = mergeHomeDaily(progress.homeDaily, cloud.homeDaily);
   saveProgress();
 }
 
@@ -254,10 +279,48 @@ async function initGame() {
   // Vincular controles UI
   bindUIEvents();
 
+  // Inicializar Modo JavaScript (se desbloquea al superar los 50 niveles o para docentes)
+  jsMode = createJsModeController({
+    gameId: 'pokeblockly',
+    totalLevels: LEVELS.length,
+    isTeacherMode,
+    getProgress: () => progress,
+    getCurrentLevel: () => currentLevel,
+    onSaveProgress: () => saveProgress(),
+    onModeChanged: (newMode) => {
+      stopExecution();
+      updateBlockCounter();
+      if (newMode === 'blocks' && workspace && window.Blockly) {
+        window.Blockly.svgResize(workspace);
+      }
+      setFeedback('info', newMode === 'js'
+        ? '💻 Modo JavaScript activo: escribe código JS real usando la guía Bloques → JS.'
+        : '🧩 Modo Bloques activo.');
+    },
+    onShowToast: showToast
+  });
+  jsMode.init();
+
   // Cargar nivel inicial (el último visitado o el mayor desbloqueado)
   const startId = Math.min(progress.lastLevelId || 1, getHighestUnlockedLevelId());
   loadLevel(startId);
   updateGlobalCounters();
+
+  // Bienestar Digital: sin límite en clase (L–V 08:00–14:30), máx. 5 ejercicios/día en casa
+  wellbeing = createBlocklyWellbeingController({
+    gameId: 'pokeblockly',
+    gameName: 'PokéCode',
+    hudContainerSelector: '.poke-hud-actions',
+    isTeacherMode,
+    getProgress: () => progress,
+    onSaveAndSync: () => {
+      saveProgress();
+      scheduleCloudSync(true);
+    },
+    onOpenCollection: () => openPokedexModal('all'),
+    onShowToast: showToast
+  });
+  wellbeing.start();
 
   // Redimensionar Blockly suavemente al cambiar tamaño de ventana
   window.addEventListener('resize', () => {
@@ -362,6 +425,8 @@ function loadLevel(levelId) {
     window.Blockly.svgResize(workspace);
   }
 
+  if (jsMode) jsMode.loadLevel(currentLevel);
+
   updateBlockCounter();
   renderCapturedBelt();
   setFeedback('info', `🎯 Misión: Programa al entrenador para alcanzar y capturar a ${pokemon.name}.`);
@@ -369,12 +434,20 @@ function loadLevel(levelId) {
 }
 
 function updateBlockCounter() {
+  const pill = $('block-counter-pill');
+  const countEl = $('blocks-used-text');
+  if (jsMode && jsMode.isJsMode()) {
+    const lines = jsMode.getCodeLines();
+    countEl.textContent = `💻 ${lines} líneas JS`;
+    pill.classList.remove('status-ok', 'status-warn', 'status-over');
+    if (lines > 0) pill.classList.add('status-ok');
+    return;
+  }
+
   const used = countUsedBlocks(workspace);
   const opt = currentLevel.optimalBlocks;
   const max = currentLevel.maxBlocks;
 
-  const pill = $('block-counter-pill');
-  const countEl = $('blocks-used-text');
   countEl.textContent = `${used} / ${opt} óptimos (máx. ${max})`;
 
   pill.classList.remove('status-ok', 'status-warn', 'status-over');
@@ -391,11 +464,15 @@ function updateBlockCounter() {
 
 function updateGlobalCounters() {
   const caughtCount = progress.pokedex.length;
-  const badges = getUnlockedBadges(progress.completedLevels);
+  const allBadges = [...POKE_BADGES, ...getJsBadgesForGame('pokeblockly')];
+  const badges = [
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges('pokeblockly', progress.jsCompletedLevels)
+  ];
   const totalScore = computeTotalScore();
 
   $('pokedex-count-badge').textContent = `${caughtCount}/${POKEDEX_CATALOG.length}`;
-  $('badges-count-badge').textContent = `${badges.length}/${POKE_BADGES.length}`;
+  $('badges-count-badge').textContent = `${badges.length}/${allBadges.length}`;
   $('hud-score-val').textContent = `${totalScore} pts`;
   if ($('belt-caught-count')) {
     $('belt-caught-count').textContent = `${caughtCount} / ${POKEDEX_CATALOG.length}`;
@@ -475,6 +552,7 @@ function updateControlsState() {
     btnStep.disabled = false;
     btnReset.disabled = false;
   }
+  if (!isRunning && wellbeing) wellbeing.refreshUI();
 }
 
 // ── Ejecución de Algoritmos (Completa y Paso a Paso) ────────────────────
@@ -483,6 +561,7 @@ function stopExecution() {
   isRunning = false;
   stepGenerator = null;
   if (workspace) workspace.highlightBlock(null);
+  if (jsMode) jsMode.highlightLine(null);
   updateControlsState();
 }
 
@@ -495,6 +574,16 @@ function resetStage() {
 }
 
 function validateBeforeRun() {
+  if (jsMode && jsMode.isJsMode()) {
+    const res = jsMode.compileCurrentCode();
+    if (!res.ok) {
+      setFeedback('error', `⚠️ ${res.error}`);
+      return null;
+    }
+    updateBlockCounter();
+    return res.ast;
+  }
+
   const used = countUsedBlocks(workspace);
   if (used === 0) {
     setFeedback('warn', '🧩 Arrastra bloques desde el menú de la izquierda y conéctalos debajo de "Al iniciar aventura".');
@@ -521,6 +610,7 @@ async function runProgram() {
     setFeedback('info', '⏹ Ejecución detenida. Pulsa "Reiniciar" o "Ejecutar" para volver a intentarlo.');
     return;
   }
+  if (wellbeing && !wellbeing.guardExecution()) return;
 
   const ast = validateBeforeRun();
   if (!ast) return;
@@ -550,6 +640,7 @@ async function runProgram() {
 
 async function runSingleStep() {
   if (isRunning) return;
+  if (wellbeing && !wellbeing.guardExecution()) return;
 
   if (!stepGenerator) {
     const ast = validateBeforeRun();
@@ -574,7 +665,9 @@ async function runSingleStep() {
 }
 
 async function handleStepEvent(ev) {
-  if (workspace && ev.blockId) {
+  if (jsMode && jsMode.isJsMode()) {
+    if (ev.blockId) jsMode.highlightLine(ev.blockId);
+  } else if (workspace && ev.blockId) {
     workspace.highlightBlock(ev.blockId);
   }
 
@@ -623,9 +716,11 @@ async function handleStepEvent(ev) {
 // ── Victoria, Captura Pokémon, XP y Medallas ────────────────────────────
 async function handleLevelVictory() {
   const pokemon = getPokemonByLevel(currentLevel.id);
-  const usedBlocks = countUsedBlocks(workspace);
-  const isOptimal = usedBlocks <= currentLevel.optimalBlocks;
+  const inJsMode = Boolean(jsMode && jsMode.isJsMode());
+  const usedBlocks = inJsMode ? jsMode.getCodeLines() : countUsedBlocks(workspace);
+  const isOptimal = inJsMode ? true : (usedBlocks <= currentLevel.optimalBlocks);
   const levelScore = isOptimal ? 100 : 75;
+  const hadAll50Before = Object.keys(progress.completedLevels).length >= LEVELS.length;
 
   setFeedback('success', `🎉 ¡Llegaste hasta ${pokemon.name}! Lanzando Pokéball...`);
   await renderer.playCaptureAnimation();
@@ -633,36 +728,56 @@ async function handleLevelVictory() {
   // Calcular XP nueva (evitando farming repetido: solo otorga XP no ganado aún)
   const prevEntry = progress.completedLevels[currentLevel.id];
   let xpToAward = 0;
-  if (!prevEntry) {
-    xpToAward = currentLevel.xpBase + (isOptimal ? currentLevel.xpOptimalBonus : 0);
-  } else if (!prevEntry.optimal && isOptimal) {
-    xpToAward = currentLevel.xpOptimalBonus;
+  let jsVictory = null;
+  // Actualizar registro del nivel y Pokédex
+  const prevBadges = new Set([
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges('pokeblockly', progress.jsCompletedLevels)
+  ].map(b => b.id));
+
+  if (inJsMode) {
+    jsVictory = jsMode.recordJsVictory(currentLevel.id);
+    if (jsVictory.isFirstJsClear) xpToAward = 25;
+  } else {
+    if (!prevEntry) {
+      xpToAward = currentLevel.xpBase + (isOptimal ? currentLevel.xpOptimalBonus : 0);
+    } else if (!prevEntry.optimal && isOptimal) {
+      xpToAward = currentLevel.xpOptimalBonus;
+    }
   }
 
-  // Actualizar registro del nivel y Pokédex
-  const prevBadges = new Set(getUnlockedBadges(progress.completedLevels).map(b => b.id));
+  if (!inJsMode || !prevEntry) {
+    progress.completedLevels[currentLevel.id] = {
+      bestBlocks: prevEntry ? Math.min(prevEntry.bestBlocks, usedBlocks) : usedBlocks,
+      optimal: Boolean(prevEntry?.optimal || isOptimal),
+      score: prevEntry ? Math.max(prevEntry.score, levelScore) : levelScore,
+      xpAwarded: (prevEntry?.xpAwarded || 0) + xpToAward,
+      capturedAt: prevEntry?.capturedAt || new Date().toISOString()
+    };
+  }
 
-  progress.completedLevels[currentLevel.id] = {
-    bestBlocks: prevEntry ? Math.min(prevEntry.bestBlocks, usedBlocks) : usedBlocks,
-    optimal: Boolean(prevEntry?.optimal || isOptimal),
-    score: prevEntry ? Math.max(prevEntry.score, levelScore) : levelScore,
-    xpAwarded: (prevEntry?.xpAwarded || 0) + xpToAward,
-    capturedAt: prevEntry?.capturedAt || new Date().toISOString()
-  };
+  const justCompletedAll50 = !inJsMode && !hadAll50Before && Object.keys(progress.completedLevels).length >= LEVELS.length;
+  if (jsMode) jsMode.refreshToggleUI();
 
   const isNewCapture = !progress.pokedex.includes(pokemon.dexId);
   if (isNewCapture) {
     progress.pokedex.push(pokemon.dexId);
   }
 
-  // Comprobar nuevas medallas de gimnasio desbloqueadas
-  const currentBadges = getUnlockedBadges(progress.completedLevels);
+  // Comprobar nuevas medallas de gimnasio y Modo JS desbloqueadas
+  const currentBadges = [
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges('pokeblockly', progress.jsCompletedLevels)
+  ];
   const newlyUnlockedBadges = currentBadges.filter(b => !prevBadges.has(b.id));
   newlyUnlockedBadges.forEach(b => {
     if (!progress.medalsUnlocked.includes(b.id)) {
       progress.medalsUnlocked.push(b.id);
     }
   });
+
+  // Registrar ejercicio en Bienestar Digital (solo descuenta fuera de L–V 08:00–14:30)
+  const wbResult = wellbeing ? wellbeing.onLevelWon(currentLevel.id) : null;
 
   saveProgress();
   scheduleCloudSync(true);
@@ -711,7 +826,11 @@ async function handleLevelVictory() {
     isNewCapture,
     xpToAward,
     totalMedalXP,
-    newlyUnlockedBadges
+    newlyUnlockedBadges,
+    wbResult,
+    inJsMode,
+    jsVictory,
+    justCompletedAll50
   });
 }
 
@@ -752,7 +871,7 @@ async function syncScoreToClassDB(silent = false) {
 }
 
 // ── Modales: Victoria, Mapa de Región y Pokédex ─────────────────────────
-function openVictoryModal({ pokemon, usedBlocks, isOptimal, isNewCapture, xpToAward, newlyUnlockedBadges }) {
+function openVictoryModal({ pokemon, usedBlocks, isOptimal, isNewCapture, xpToAward, newlyUnlockedBadges, wbResult, inJsMode, jsVictory, justCompletedAll50 }) {
   const modal = $('modal-victory');
   $('vic-title').textContent = isNewCapture
     ? `¡Has capturado a ${pokemon.name}!`
@@ -764,9 +883,11 @@ function openVictoryModal({ pokemon, usedBlocks, isOptimal, isNewCapture, xpToAw
 
   $('vic-dex-label').textContent = `#${String(pokemon.dexId).padStart(3, '0')} · ${pokemon.name} (${pokemon.types.join(' / ')})`;
 
-  const starsHtml = isOptimal
-    ? `<span class="vic-pill vic-pill--gold">🌟 ¡Algoritmo Óptimo! (${usedBlocks}/${currentLevel.optimalBlocks} bloques)</span>`
-    : `<span class="vic-pill vic-pill--blue">⭐ Resuelto (${usedBlocks} bloques · Óptimo: ${currentLevel.optimalBlocks})</span>`;
+  const starsHtml = inJsMode
+    ? `<span class="vic-pill vic-pill--gold">💻 ¡Resuelto en JavaScript! (${jsVictory?.lines ?? usedBlocks} líneas)</span>`
+    : isOptimal
+      ? `<span class="vic-pill vic-pill--gold">🌟 ¡Algoritmo Óptimo! (${usedBlocks}/${currentLevel.optimalBlocks} bloques)</span>`
+      : `<span class="vic-pill vic-pill--blue">⭐ Resuelto (${usedBlocks} bloques · Óptimo: ${currentLevel.optimalBlocks})</span>`;
 
   const xpHtml = xpToAward > 0
     ? `<span class="vic-pill vic-pill--xp">+${xpToAward} XP ganados</span>`
@@ -791,12 +912,27 @@ function openVictoryModal({ pokemon, usedBlocks, isOptimal, isNewCapture, xpToAw
     badgeBox.innerHTML = '';
   }
 
-  $('vic-tip').textContent = isOptimal
-    ? `¡Excelente eficiencia! ${pokemon.name} ha sido registrado en tu Pokédex.`
-    : `Consejo: Si consigues resolverlo en ${currentLevel.optimalBlocks} bloques o menos ganarás +${currentLevel.xpOptimalBonus} XP extra y la estrella dorada.`;
+  const wbNotice = wellbeing ? wellbeing.getVictoryNoticeHtml(wbResult?.status) : '';
+  const jsBanner = jsMode ? jsMode.getUnlockBannerHtml({ justCompletedAll50 }) : '';
+  const tipBase = inJsMode
+    ? `¡Código JavaScript impecable! Llevas ${jsMode.getJsCompletedCount()}/${LEVELS.length} niveles superados en Modo JS.`
+    : isOptimal
+      ? `¡Excelente eficiencia! ${pokemon.name} ha sido registrado en tu Pokédex.`
+      : `Consejo: Si consigues resolverlo en ${currentLevel.optimalBlocks} bloques o menos ganarás +${currentLevel.xpOptimalBonus} XP extra y la estrella dorada.`;
+  $('vic-tip').innerHTML = `${escapeHtml(tipBase)}${wbNotice}${jsBanner}`;
+  $('btn-launch-js-mode')?.addEventListener('click', () => {
+    closeModal('modal-victory');
+    if (jsMode) {
+      jsMode.setMode('js');
+      loadLevel(1);
+    }
+  });
 
   const btnNext = $('btn-vic-next');
-  if (currentLevel.id < LEVELS.length) {
+  if (wbResult?.status?.blocked) {
+    btnNext.style.display = 'inline-flex';
+    btnNext.textContent = '🌿 Ver Aviso Bienestar Digital';
+  } else if (currentLevel.id < LEVELS.length) {
     btnNext.style.display = 'inline-flex';
     btnNext.textContent = `Siguiente Nivel (${currentLevel.id + 1}) →`;
   } else {
@@ -1046,7 +1182,11 @@ function renderPokedexGrid() {
 function openPokedexModal(initialFilter = null) {
   const modal = $('modal-pokedex');
   const caughtSet = new Set(progress.pokedex);
-  const unlockedBadges = new Set(getUnlockedBadges(progress.completedLevels).map(b => b.id));
+  const allBadges = [...POKE_BADGES, ...getJsBadgesForGame('pokeblockly')];
+  const unlockedBadges = new Set([
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges('pokeblockly', progress.jsCompletedLevels)
+  ].map(b => b.id));
 
   populatePokedexZoneSelect();
   if (initialFilter) {
@@ -1055,15 +1195,18 @@ function openPokedexModal(initialFilter = null) {
 
   $('pokedex-progress-text').textContent = `${caughtSet.size} / ${POKEDEX_CATALOG.length} capturados`;
 
-  // Estuche de Medallas de Gimnasio (10 medallas)
-  $('pokedex-badges-case').innerHTML = POKE_BADGES.map(b => {
+  // Estuche de Medallas (10 de Gimnasio + 3 de Modo JavaScript)
+  $('pokedex-badges-case').innerHTML = allBadges.map(b => {
     const earned = unlockedBadges.has(b.id);
+    const reqText = b.requiredJsCount
+      ? `Modo JS: ${b.requiredJsCount} ${b.requiredJsCount === 1 ? 'nivel' : 'niveles'}`
+      : `Niveles ${b.requiredLevels[0]}–${b.requiredLevels[b.requiredLevels.length - 1]}`;
     return `
       <div class="gym-badge-card ${earned ? 'is-earned' : 'is-locked'}" title="${escapeHtml(b.desc)}">
         <div class="gym-badge-icon">${b.icon}</div>
         <div class="gym-badge-info">
           <strong>${escapeHtml(b.name)}</strong>
-          <small>${earned ? `Desbloqueada (+${b.xp} XP)` : `Niveles ${b.requiredLevels[0]}–${b.requiredLevels[b.requiredLevels.length - 1]}`}</small>
+          <small>${earned ? `Desbloqueada (+${b.xp} XP)` : reqText}</small>
         </div>
       </div>
     `;
@@ -1083,6 +1226,13 @@ function bindUIEvents() {
 
   $('btn-clear-blocks')?.addEventListener('click', () => {
     if (isRunning) stopExecution();
+    if (jsMode && jsMode.isJsMode()) {
+      jsMode.resetCurrentLevelCode();
+      updateBlockCounter();
+      resetStage();
+      setFeedback('info', '🧹 Código JavaScript reiniciado.');
+      return;
+    }
     if (!workspace) return;
     resetWorkspaceToStarter(workspace, currentLevel);
     delete progress.savedWorkspaces[currentLevel.id];
@@ -1171,6 +1321,10 @@ function bindUIEvents() {
 
   $('btn-vic-next')?.addEventListener('click', () => {
     closeModal('modal-victory');
+    if (wellbeing && wellbeing.getStatus().blocked) {
+      wellbeing.openModal();
+      return;
+    }
     if (currentLevel.id < LEVELS.length) {
       loadLevel(currentLevel.id + 1);
     } else {
@@ -1238,7 +1392,9 @@ async function loadTeacherProgressTable(classId) {
       <div class="teacher-kpi"><strong>${totalCaught} 🐾</strong><small>Pokémon capturados</small></div>
     `;
 
-    const badgeIconMap = Object.fromEntries(POKE_BADGES.map(b => [b.id, b.icon]));
+    const badgeIconMap = Object.fromEntries(
+      [...POKE_BADGES, ...getJsBadgesForGame('pokeblockly')].map(b => [b.id, b.icon])
+    );
 
     wrap.innerHTML = `
       <table class="teacher-prog-table">

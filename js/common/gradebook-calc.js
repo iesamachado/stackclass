@@ -35,8 +35,9 @@ export const DEFAULT_GAME_TARGET_SCORES = {
   asimov:       100,
   kanban_hero:  100,
   databreach:   100,
-  pokeblockly:  1000,
-  craftblockly: 1000,
+  pokeblockly:   1000,
+  craftblockly:  1000,
+  robloxblockly: 1000,
   default:      100
 };
 
@@ -83,6 +84,7 @@ export function normalizeGameId(gid) {
   if (s === 'radio_trivial' || s === 'radio_trivial_cc') return 'cc_trivial';
   if (s === 'pokecode' || s === 'poke_blockly') return 'pokeblockly';
   if (s === 'craftcode' || s === 'craft_blockly') return 'craftblockly';
+  if (s === 'bloxcode' || s === 'robloxcode' || s === 'roblox_blockly') return 'robloxblockly';
   return s;
 }
 

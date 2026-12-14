@@ -52,7 +52,32 @@ export const DEFAULT_CRAFTBLOCKLY_MEDALS = [
   { id: 'craftblockly_dragon',   subject_id: 'cyr', name: 'Leyenda de CraftCode',     desc: 'Derrota al Dragón del End y completa los 50 niveles de CraftCode.',           description: 'Derrota al Dragón del End y completa los 50 niveles de CraftCode.',           icon: '🐉', xp_value: 450, public: true }
 ];
 
-const DEFAULT_BLOCKLY_MEDALS = [...DEFAULT_POKEBLOCKLY_MEDALS, ...DEFAULT_CRAFTBLOCKLY_MEDALS];
+export const DEFAULT_ROBLOXBLOCKLY_MEDALS = [
+  { id: 'robloxblockly_obby',      subject_id: 'cyr', name: 'Corredor de Obby',     desc: 'Supera la Zona 1: Obby Clásico · Parkour y saltos (Niveles 1–5).',            description: 'Supera la Zona 1: Obby Clásico · Parkour y saltos (Niveles 1–5).',            icon: '🏃', xp_value: 80,  public: true },
+  { id: 'robloxblockly_tower',     subject_id: 'cyr', name: 'Escalador de Torre',   desc: 'Supera la Zona 2: Torre del Infierno · Llaves y láseres (Niveles 6–10).',     description: 'Supera la Zona 2: Torre del Infierno · Llaves y láseres (Niveles 6–10).',     icon: '🗼', xp_value: 100, public: true },
+  { id: 'robloxblockly_teleport',  subject_id: 'cyr', name: 'Viajero Cuántico',     desc: 'Supera la Zona 3: Lab Tele-Port · Portales y lógica Y/O/NO (Niveles 11–15).', description: 'Supera la Zona 3: Lab Tele-Port · Portales y lógica Y/O/NO (Niveles 11–15).', icon: '🌀', xp_value: 125, public: true },
+  { id: 'robloxblockly_tycoon',    subject_id: 'cyr', name: 'Magnate Tycoon',       desc: 'Supera la Zona 4: Fábrica Tycoon · Variables y contadores (Niveles 16–20).',  description: 'Supera la Zona 4: Fábrica Tycoon · Variables y contadores (Niveles 16–20).',  icon: '💰', xp_value: 150, public: true },
+  { id: 'robloxblockly_jailbreak', subject_id: 'cyr', name: 'Hacker de Jailbreak',  desc: 'Supera la Zona 5: Jailbreak · Seguridad y terminales (Niveles 21–25).',       description: 'Supera la Zona 5: Jailbreak · Seguridad y terminales (Niveles 21–25).',       icon: '🚨', xp_value: 175, public: true },
+  { id: 'robloxblockly_doors',     subject_id: 'cyr', name: 'Superviviente Doors',  desc: 'Supera la Zona 6: Doors Hotel · Laberintos avanzados (Niveles 26–30).',       description: 'Supera la Zona 6: Doors Hotel · Laberintos avanzados (Niveles 26–30).',       icon: '🚪', xp_value: 200, public: true },
+  { id: 'robloxblockly_fruits',    subject_id: 'cyr', name: 'Maestro Blox Fruits',  desc: 'Supera la Zona 7: Blox Fruits · Funciones con parámetro n (Niveles 31–35).',  description: 'Supera la Zona 7: Blox Fruits · Funciones con parámetro n (Niveles 31–35).',  icon: '🍎', xp_value: 230, public: true },
+  { id: 'robloxblockly_bedwars',   subject_id: 'cyr', name: 'Estratega BedWars',    desc: 'Supera la Zona 8: BedWars Sky · Estrategia modular (Niveles 36–40).',         description: 'Supera la Zona 8: BedWars Sky · Estrategia modular (Niveles 36–40).',         icon: '🛏️', xp_value: 260, public: true },
+  { id: 'robloxblockly_cyber',     subject_id: 'cyr', name: 'Arquitecto Recursivo', desc: 'Supera la Zona 9: Brookhaven Cyber · Recursión y doble variable (41–45).',    description: 'Supera la Zona 9: Brookhaven Cyber · Recursión y doble variable (41–45).',    icon: '🧬', xp_value: 300, public: true },
+  { id: 'robloxblockly_studio',    subject_id: 'cyr', name: 'Leyenda Builderman',   desc: 'Supera los 50 niveles expertos de BloxCode en Roblox Studio HQ.',             description: 'Supera los 50 niveles expertos de BloxCode en Roblox Studio HQ.',             icon: '👑', xp_value: 500, public: true }
+];
+
+export const DEFAULT_JS_MODE_MEDALS = [
+  { id: 'pokeblockly_js_inicio',    subject_id: 'cyr', name: 'Entrenador JS',        desc: 'Supera tu primer nivel de PokéCode programando en JavaScript real (sin bloques).',   description: 'Supera tu primer nivel de PokéCode programando en JavaScript real (sin bloques).',   icon: '💻', xp_value: 100, public: true },
+  { id: 'pokeblockly_js_mitad',     subject_id: 'cyr', name: 'Desarrollador Kanto',  desc: 'Supera 25 niveles de PokéCode en Modo JavaScript.',                                  description: 'Supera 25 niveles de PokéCode en Modo JavaScript.',                                  icon: '⌨️', xp_value: 250, public: true },
+  { id: 'pokeblockly_js_maestro',   subject_id: 'cyr', name: 'Maestro PokéCode JS',  desc: 'Completa los 50 niveles de PokéCode programando en JavaScript real.',                description: 'Completa los 50 niveles de PokéCode programando en JavaScript real.',                icon: '⚡', xp_value: 600, public: true },
+  { id: 'craftblockly_js_inicio',   subject_id: 'cyr', name: 'Script de Redstone',   desc: 'Supera tu primer nivel de CraftCode programando en JavaScript real (sin bloques).',  description: 'Supera tu primer nivel de CraftCode programando en JavaScript real (sin bloques).',  icon: '💻', xp_value: 120, public: true },
+  { id: 'craftblockly_js_mitad',    subject_id: 'cyr', name: 'Arquitecto Voxel JS',  desc: 'Supera 25 niveles de CraftCode en Modo JavaScript.',                                 description: 'Supera 25 niveles de CraftCode en Modo JavaScript.',                                 icon: '⌨️', xp_value: 300, public: true },
+  { id: 'craftblockly_js_maestro',  subject_id: 'cyr', name: 'Leyenda CraftCode JS', desc: 'Completa los 50 niveles de CraftCode programando en JavaScript real.',               description: 'Completa los 50 niveles de CraftCode programando en JavaScript real.',               icon: '🔥', xp_value: 700, public: true },
+  { id: 'robloxblockly_js_inicio',  subject_id: 'cyr', name: 'Scripter Novato JS',   desc: 'Supera tu primer nivel experto de BloxCode en JavaScript real (sin bloques).',       description: 'Supera tu primer nivel experto de BloxCode en JavaScript real (sin bloques).',       icon: '💻', xp_value: 150, public: true },
+  { id: 'robloxblockly_js_mitad',   subject_id: 'cyr', name: 'Ingeniero Studio JS',  desc: 'Supera 25 niveles expertos de BloxCode en Modo JavaScript.',                         description: 'Supera 25 niveles expertos de BloxCode en Modo JavaScript.',                         icon: '⌨️', xp_value: 350, public: true },
+  { id: 'robloxblockly_js_maestro', subject_id: 'cyr', name: 'Gran Maestro JS',      desc: 'Completa los 50 niveles expertos de BloxCode programando en JavaScript real.',       description: 'Completa los 50 niveles expertos de BloxCode programando en JavaScript real.',       icon: '💎', xp_value: 850, public: true }
+];
+
+const DEFAULT_BLOCKLY_MEDALS = [...DEFAULT_POKEBLOCKLY_MEDALS, ...DEFAULT_CRAFTBLOCKLY_MEDALS, ...DEFAULT_ROBLOXBLOCKLY_MEDALS, ...DEFAULT_JS_MODE_MEDALS];
 
 export const LEAGUES = [];
 export const GAME_XP_CONFIG = {};
@@ -116,6 +141,9 @@ export async function loadGameXPConfigs() {
   }
   if (!GAME_XP_CONFIG['craftblockly']) {
     GAME_XP_CONFIG['craftblockly'] = { maxRef: 1000, base: 100 };
+  }
+  if (!GAME_XP_CONFIG['robloxblockly']) {
+    GAME_XP_CONFIG['robloxblockly'] = { maxRef: 1000, base: 120 };
   }
   if (!GAME_XP_CONFIG['default']) {
     GAME_XP_CONFIG['default'] = { maxRef: 100, base: 70 };

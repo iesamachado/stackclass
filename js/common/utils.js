@@ -280,6 +280,14 @@ export const GAMES = {
     icon: '⛏️', type: 'programming',
     gamePath: 'games/cyr/craftblockly/index.html',
     color: '#5d9c3e', colorDark: '#3b6e22'
+  },
+  robloxblockly: {
+    id: 'robloxblockly', subjectId: 'cyr',
+    name: 'BloxCode',
+    description: '50 niveles expertos estilo Roblox: saltos, portales, variables, lógica Y/O y recursión.',
+    icon: '🟦', type: 'programming',
+    gamePath: 'games/cyr/robloxblockly/index.html',
+    color: '#00a2ff', colorDark: '#0074bd'
   }
 };
 
@@ -287,7 +295,7 @@ export const GAMES = {
 export const DEFAULT_GAMES = {
   tic2: ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders'],
   cyr:  ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith',
-         'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly', 'craftblockly']
+         'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly', 'craftblockly', 'robloxblockly']
 };
 
 // ──────────────────────────────────────────────────────────────────────
@@ -313,7 +321,8 @@ export const GAMES_CRITERIA_MAPPING = {
   netdefender:   { '1º ESO': 'CYR.6.4 (Seguridad activa y defensa de redes)' },
   rompecodigos:  { '1º ESO': 'CYR.6.1 / CYR.6.4 (Criptografía y conductas seguras)' },
   pokeblockly:   { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos y programación por bloques)' },
-  craftblockly:  { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos avanzados y programación por bloques)' }
+  craftblockly:  { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos avanzados y programación por bloques)' },
+  robloxblockly: { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos expertos: variables, lógica booleana y recursión)' }
 };
 
 export const TIC2_EVALUATION_DATA = {

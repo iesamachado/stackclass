@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloxCode 🟦 | Programación Experta Roblox — StackClass</title>
+  <meta name="description" content="50 niveles expertos de programación por bloques estilo Roblox: parkour con saltos, llaves y láseres, portales cuánticos, variables, lógica booleana y recursión.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='14' y='14' width='72' height='72' rx='10' transform='rotate(14 50 50)' fill='%2300A2FF' stroke='%23000' stroke-width='7'/><rect x='39' y='39' width='22' height='22' rx='3' transform='rotate(14 50 50)' fill='%23FFF' stroke='%23000' stroke-width='5'/></svg>">
+
+  <!-- Estilos globales StackClass -->
+  <link rel="stylesheet" href="../../../css/common/design-system.css">
+  <link rel="stylesheet" href="../../../css/common/reset.css">
+  <link rel="stylesheet" href="../../../css/common/layout.css">
+  <link rel="stylesheet" href="../../../css/common/components.css">
+  <!-- Estilos propios BloxCode -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Google Blockly oficial vía CDN (con español) -->
+  <script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/es.js"></script>
+</head>
+<body class="page-bloxcode">
+  <!-- Cabecera Global de StackClass -->
+  <div id="app-header"></div>
+
+  <!-- Sub-barra HUD Roblox Studio -->
+  <section class="blox-topbar" aria-label="Panel del juego BloxCode">
+    <div class="blox-brand">
+      <div class="blox-logo" aria-hidden="true"><span></span></div>
+      <div class="blox-brand-text">
+        <h1>BloxCode · Nivel Experto</h1>
+        <small>Obby → Torre → Portales → Variables → Recursión → Studio HQ (50 niveles)</small>
+      </div>
+    </div>
+
+    <div class="blox-hud-actions">
+      <span class="blox-hud-pill blox-hud-pill--xp" title="Tu XP total en StackClass">⚡ <span id="hud-user-xp">0 XP</span></span>
+      <span class="blox-hud-pill" title="Puntuación acumulada en BloxCode">🏆 <span id="hud-score-val">0 pts</span></span>
+      <span class="blox-hud-pill blox-hud-pill--robux" id="hud-robux-pill" style="display:none;" title="Robux obligatorios recogidos en este nivel">💰 <span id="hud-robux-val">0/0</span></span>
+      <span class="blox-hud-pill blox-hud-pill--keys" id="hud-keys-pill" style="display:none;" title="Tarjetas llave en tu inventario">💳 <span id="hud-keys-val">0</span></span>
+
+      <button type="button" class="blox-btn blox-btn--gold" id="btn-open-map">
+        🗺️ Metaverso
+      </button>
+
+      <button type="button" class="blox-btn blox-btn--dark" id="btn-open-inv">
+        🎒 Inventario
+        <span class="pill-count" id="inv-count-badge">0/50</span>
+        <span class="pill-count" id="badges-count-badge" title="Insignias desbloqueadas">0/13</span>
+      </button>
+
+      <button type="button" class="blox-btn blox-btn--green" id="btn-save-class" title="Registrar tu puntuación actual en tu clase">
+        💾 Guardar en Clase
+      </button>
+
+      <button type="button" class="blox-btn blox-btn--purple" id="btn-teacher-progress" style="display:none;" title="Ver en tiempo real por qué nivel va cada alumno">
+        👨‍🏫 Progreso Alumnos
+      </button>
+    </div>
+  </section>
+
+  <!-- Pantalla Dividida -->
+  <main class="blox-workspace-shell">
+
+    <!-- PANEL IZQUIERDO: Escenario Roblox + Controles + Monitor de Variables -->
+    <section class="blox-stage-panel" aria-label="Escenario Roblox y controles">
+      <header class="level-header-card">
+        <div class="level-meta">
+          <div class="level-tags">
+            <div class="level-nav-group">
+              <button type="button" class="level-nav-btn" id="btn-prev-level" title="Nivel anterior" aria-label="Nivel anterior">◀</button>
+              <span class="level-num-badge" id="level-badge-num">Nivel 1 / 50</span>
+              <button type="button" class="level-nav-btn" id="btn-next-level" title="Nivel siguiente" aria-label="Nivel siguiente">▶</button>
+            </div>
+            <span class="level-zone-tag" id="level-zone-tag">🏃 Zona 1 · Obby Clásico</span>
+          </div>
+          <h2 id="level-title">Parkour de Láseres</h2>
+          <p id="level-subtitle">Salta los láseres rojos y cruza el abismo</p>
+        </div>
+
+        <div class="target-item-box">
+          <span class="target-item-icon" id="target-item-icon">🥤</span>
+          <div>
+            <strong id="target-item-name">#01 Bloxy Cola</strong>
+            <span class="target-status is-locked" id="target-item-status">🎯 Por desbloquear</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="canvas-frame">
+        <div class="canvas-screen-wrap">
+          <canvas id="blox-canvas" aria-label="Tablero interactivo estilo Roblox"></canvas>
+        </div>
+        <div class="canvas-legend">
+          <div class="legend-items">
+            <span class="rbx-chip"><i class="rbx-sw rbx-sw--jump"></i> Láser (Saltar)</span>
+            <span class="rbx-chip"><i class="rbx-sw rbx-sw--void"></i> Vacío (Plataforma)</span>
+            <span class="rbx-chip"><i class="rbx-sw rbx-sw--term"></i> Terminal / Llave</span>
+            <span class="rbx-chip"><i class="rbx-sw rbx-sw--portal"></i> Portales A/B</span>
+          </div>
+          <!-- Monitor en vivo de Variables (se muestra en niveles con variables/parámetros) -->
+          <div class="vars-live-bar" id="vars-live-bar" style="display:none;">
+            <span>📊 contador=<strong id="live-var-contador">0</strong></span>
+            <span>pasos=<strong id="live-var-pasos">0</strong></span>
+            <span>n=<strong id="live-var-n">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="controls-row">
+          <button type="button" class="blox-btn blox-btn--green blox-btn--run" id="btn-run">
+            ▶ Ejecutar
+          </button>
+          <button type="button" class="blox-btn blox-btn--cyan" id="btn-step" title="Ejecuta una sola instrucción cada vez">
+            ⏭ Paso a paso
+          </button>
+          <button type="button" class="blox-btn" id="btn-reset" title="Reiniciar experiencia y volver al Spawn">
+            ↺ Reiniciar
+          </button>
+        </div>
+
+        <div class="controls-row" style="justify-content: space-between;">
+          <label class="speed-control" for="speed-select">
+            <span>Velocidad:</span>
+            <select id="speed-select">
+              <option value="440">🐢 Lento</option>
+              <option value="210" selected>🏃 Normal</option>
+              <option value="70">⚡ Turbo</option>
+            </select>
+          </label>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="blox-btn blox-btn--gold" id="btn-hint">
+              💡 Pista
+            </button>
+            <button type="button" class="blox-btn" id="btn-mute" title="Silenciar sonido">
+              🔊
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback-banner feedback--info" id="feedback-banner" role="status" aria-live="polite">
+        🟦 Misión: Programa tu script experto para recoger los Robux y alcanzar la Meta 🏆.
+      </div>
+
+      <!-- Hotbar Roblox de la Zona Actual -->
+      <div class="hotbar-card" aria-label="Inventario rápido de la experiencia actual">
+        <div class="hotbar-header">
+          <span class="hotbar-title">
+            🎒 <span id="hotbar-zone-label">Zona 1</span> · Inventario: <span id="hotbar-caught-count">0 / 50</span>
+          </span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="blox-btn blox-btn--gold blox-btn--xs" id="btn-inline-map">
+              🗺️ Mapa
+            </button>
+            <button type="button" class="blox-btn blox-btn--cyan blox-btn--xs" id="btn-inline-inv">
+              🎒 Inventario
+            </button>
+          </div>
+        </div>
+        <div class="hotbar-grid" id="hotbar-grid"></div>
+      </div>
+    </section>
+
+    <!-- PANEL DERECHO: Editor Google Blockly (Scratch 3.0 Experto) -->
+    <section class="blox-editor-panel" aria-label="Editor de bloques BloxCode">
+      <div class="editor-toolbar">
+        <div class="editor-toolbar-left">
+          <span class="editor-title">🧩 Script BloxCode (Nivel Experto)</span>
+          <span class="block-counter-pill" id="block-counter-pill">
+            <span>Bloques:</span>
+            <span id="blocks-used-text">0 / 8 óptimos</span>
+          </span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="blox-btn" id="btn-clear-blocks">
+            🧹 Limpiar bloques
+          </button>
+        </div>
+      </div>
+
+      <div id="blockly-div"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: Mapa del Metaverso Roblox (10 Experiencias / 50 Niveles) -->
+  <div class="blox-modal-backdrop" id="modal-map" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="blox-modal">
+      <div class="blox-modal-header">
+        <h3 id="map-modal-title">🗺️ Mapa del Metaverso · BloxCode (50 Niveles Expertos)</h3>
+        <button type="button" class="blox-modal-close" data-close-modal="modal-map" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="blox-modal-body">
+        <div class="map-summary-bar">
+          <span id="map-summary-text">Elige una experiencia Roblox para explorar sus 5 retos.</span>
+          <button type="button" class="blox-btn blox-btn--cyan blox-btn--xs" id="btn-map-to-inv">
+            🎒 Ver mi Inventario
+          </button>
+        </div>
+        <div class="world-map-canvas">
+          <!-- Fondo estilizado del Metaverso Roblox -->
+          <svg class="world-terrain-svg" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="rbxSky" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0284C7"/>
+                <stop offset="25%" stop-color="#4C1D95"/>
+                <stop offset="50%" stop-color="#0F172A"/>
+                <stop offset="75%" stop-color="#1E1B4B"/>
+                <stop offset="100%" stop-color="#090D16"/>
+              </linearGradient>
+            </defs>
+            <rect width="1000" height="400" fill="url(#rbxSky)"/>
+            <!-- Cuadrícula Studio -->
+            <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+              <line x1="0" y1="80" x2="1000" y2="80"/>
+              <line x1="0" y1="160" x2="1000" y2="160"/>
+              <line x1="0" y1="240" x2="1000" y2="240"/>
+              <line x1="0" y1="320" x2="1000" y2="320"/>
+              <line x1="100" y1="0" x2="100" y2="400"/>
+              <line x1="200" y1="0" x2="200" y2="400"/>
+              <line x1="300" y1="0" x2="300" y2="400"/>
+              <line x1="400" y1="0" x2="400" y2="400"/>
+              <line x1="500" y1="0" x2="500" y2="400"/>
+              <line x1="600" y1="0" x2="600" y2="400"/>
+              <line x1="700" y1="0" x2="700" y2="400"/>
+              <line x1="800" y1="0" x2="800" y2="400"/>
+              <line x1="900" y1="0" x2="900" y2="400"/>
+            </g>
+            <!-- Islas flotantes Obby / Torre / Lab / Tycoon / Studio -->
+            <rect x="30" y="250" width="130" height="80" rx="14" fill="#38BDF8" opacity="0.35"/>
+            <rect x="145" y="90" width="110" height="90" rx="14" fill="#A855F7" opacity="0.35"/>
+            <rect x="250" y="240" width="120" height="90" rx="14" fill="#06B6D4" opacity="0.35"/>
+            <rect x="350" y="80" width="120" height="90" rx="14" fill="#22C55E" opacity="0.35"/>
+            <rect x="450" y="245" width="120" height="90" rx="14" fill="#3B82F6" opacity="0.35"/>
+            <rect x="550" y="85" width="120" height="90" rx="14" fill="#F59E0B" opacity="0.35"/>
+            <rect x="650" y="240" width="120" height="90" rx="14" fill="#F97316" opacity="0.35"/>
+            <rect x="740" y="85" width="120" height="90" rx="14" fill="#EF4444" opacity="0.35"/>
+            <rect x="820" y="235" width="120" height="90" rx="14" fill="#EC4899" opacity="0.35"/>
+            <rect x="870" y="45" width="110" height="95" rx="16" fill="#FACC15" opacity="0.4"/>
+          </svg>
+          <svg class="world-map-lines" id="world-map-lines" aria-hidden="true"></svg>
+          <div id="world-map-nodes"></div>
+        </div>
+        <div class="zone-levels-panel">
+          <div class="zone-levels-header" id="zone-levels-header"></div>
+          <div class="zone-levels-grid" id="zone-levels-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Inventario Avatar Roblox (50 Objetos + 10 Insignias) -->
+  <div class="blox-modal-backdrop" id="modal-inv" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="inv-modal-title">
+    <div class="blox-modal">
+      <div class="blox-modal-header blox-modal-header--dark">
+        <h3 id="inv-modal-title">🎒 Inventario Avatar de BloxCode (50 Objetos)</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="blox-hud-pill blox-hud-pill--robux" id="inv-progress-text">0 / 50 desbloqueados</span>
+          <button type="button" class="blox-modal-close" data-close-modal="modal-inv" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <div class="blox-modal-body">
+        <h4 class="section-sub-title">🎖️ Insignias del Metaverso y Modo JavaScript (13 Medallas BloxCode)</h4>
+        <div class="badges-case" id="inv-badges-case"></div>
+
+        <h4 class="section-sub-title">
+          <span>🟦 Catálogo Roblox</span>
+          <button type="button" class="blox-btn blox-btn--gold blox-btn--xs" id="btn-inv-to-map">
+            🗺️ Ir al Mapa
+          </button>
+        </h4>
+        <div class="dex-filters-bar">
+          <div class="dex-filters" id="inv-filters" role="tablist">
+            <button type="button" class="dex-filter-btn is-active" data-dex-filter="all">Todos (50)</button>
+            <button type="button" class="dex-filter-btn" data-dex-filter="caught">✅ Desbloqueados (0)</button>
+            <button type="button" class="dex-filter-btn" data-dex-filter="missing">❓ Pendientes (50)</button>
+          </div>
+          <select class="dex-zone-select" id="inv-zone-select" aria-label="Filtrar por experiencia">
+            <option value="all">🗺️ Todas las experiencias</option>
+          </select>
+        </div>
+        <div class="blox-grid" id="inv-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Victoria / Meta Superada -->
+  <div class="blox-modal-backdrop" id="modal-victory" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="vic-title">
+    <div class="blox-modal blox-modal--compact">
+      <div class="blox-modal-header blox-modal-header--blue">
+        <h3 id="vic-title">¡Experiencia Superada!</h3>
+        <button type="button" class="blox-modal-close" data-close-modal="modal-victory" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="blox-modal-body victory-body">
+        <div class="vic-icon-stage"><span id="vic-icon">🥤</span></div>
+        <strong id="vic-item-label" style="font-size:1.05rem;">#01 · Bloxy Cola</strong>
+        <div class="vic-stats" id="vic-stats"></div>
+        <div id="vic-badges" style="width:100%; display:none;"></div>
+        <div id="vic-tip" style="margin:0; font-size:0.86rem; color:var(--text-secondary);"></div>
+        <div class="vic-actions">
+          <button type="button" class="blox-btn" id="btn-vic-replay">↺ Repetir nivel</button>
+          <button type="button" class="blox-btn blox-btn--green" id="btn-vic-next">Siguiente Nivel →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Panel Docente de Progreso por Alumno -->
+  <div class="blox-modal-backdrop" id="modal-teacher-progress" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="teacher-prog-title">
+    <div class="blox-modal">
+      <div class="blox-modal-header blox-modal-header--purple">
+        <h3 id="teacher-prog-title">👨‍🏫 Progreso de la Clase en BloxCode</h3>
+        <button type="button" class="blox-modal-close" data-close-modal="modal-teacher-progress" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="blox-modal-body">
+        <div class="teacher-prog-toolbar">
+          <label for="teacher-class-select" style="font-weight:800; font-size:0.85rem;">🏫 Clase:</label>
+          <select id="teacher-class-select" class="dex-zone-select" style="flex:1; max-width:340px;"></select>
+          <button type="button" class="blox-btn blox-btn--gold blox-btn--xs" id="btn-refresh-teacher-prog">
+            🔄 Actualizar
+          </button>
+        </div>
+        <div id="teacher-prog-kpis" class="teacher-prog-kpis"></div>
+        <div id="teacher-prog-table-wrap" style="overflow-x:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie de página unificado StackClass -->
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener noreferrer" class="footer-license-link" title="Licencia Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional">
+        <img src="../../../img/cc-by-nc-sa.svg" alt="CC BY-NC-SA 4.0" class="cc-logo-svg" width="80" height="20">
+        <span>CC BY-NC-SA 4.0</span>
+      </a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a href="../../../privacidad.html" class="footer-link">Privacidad y Condiciones de uso</a>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

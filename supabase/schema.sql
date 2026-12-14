@@ -752,8 +752,9 @@ BEGIN
     WHEN 'hex_invaders' THEN v_base := 100; v_max_ref := 1000;
     WHEN 'kanban_hero'  THEN v_base := 100; v_max_ref := 200;
     WHEN 'databreach'   THEN v_base := 100; v_max_ref := 5;
-    WHEN 'pokeblockly'  THEN v_base := 100; v_max_ref := 1000;
-    WHEN 'craftblockly' THEN v_base := 100; v_max_ref := 1000;
+    WHEN 'pokeblockly'   THEN v_base := 100; v_max_ref := 1000;
+    WHEN 'craftblockly'  THEN v_base := 100; v_max_ref := 1000;
+    WHEN 'robloxblockly' THEN v_base := 120; v_max_ref := 1000;
     ELSE                     v_base := 70;  v_max_ref := 100;
   END CASE;
 
@@ -1167,6 +1168,38 @@ BEGIN
       END IF;
       IF p_score >= 3750 AND NOT ('craftblockly_dragon' = ANY(v_current_logros)) THEN
         v_new_logros := array_append(v_new_logros, 'craftblockly_dragon'); v_medal_xp_bonus := v_medal_xp_bonus + 450;
+      END IF;
+    -- BloxCode (RobloxBlockly · 50 niveles expertos / 10 medallas)
+    ELSIF p_event_id = 'robloxblockly' THEN
+      IF p_score >= 375 AND NOT ('robloxblockly_obby' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_obby'); v_medal_xp_bonus := v_medal_xp_bonus + 80;
+      END IF;
+      IF p_score >= 750 AND NOT ('robloxblockly_tower' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_tower'); v_medal_xp_bonus := v_medal_xp_bonus + 100;
+      END IF;
+      IF p_score >= 1125 AND NOT ('robloxblockly_teleport' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_teleport'); v_medal_xp_bonus := v_medal_xp_bonus + 125;
+      END IF;
+      IF p_score >= 1500 AND NOT ('robloxblockly_tycoon' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_tycoon'); v_medal_xp_bonus := v_medal_xp_bonus + 150;
+      END IF;
+      IF p_score >= 1875 AND NOT ('robloxblockly_jailbreak' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_jailbreak'); v_medal_xp_bonus := v_medal_xp_bonus + 175;
+      END IF;
+      IF p_score >= 2250 AND NOT ('robloxblockly_doors' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_doors'); v_medal_xp_bonus := v_medal_xp_bonus + 200;
+      END IF;
+      IF p_score >= 2625 AND NOT ('robloxblockly_fruits' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_fruits'); v_medal_xp_bonus := v_medal_xp_bonus + 230;
+      END IF;
+      IF p_score >= 3000 AND NOT ('robloxblockly_bedwars' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_bedwars'); v_medal_xp_bonus := v_medal_xp_bonus + 260;
+      END IF;
+      IF p_score >= 3375 AND NOT ('robloxblockly_cyber' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_cyber'); v_medal_xp_bonus := v_medal_xp_bonus + 300;
+      END IF;
+      IF p_score >= 3750 AND NOT ('robloxblockly_studio' = ANY(v_current_logros)) THEN
+        v_new_logros := array_append(v_new_logros, 'robloxblockly_studio'); v_medal_xp_bonus := v_medal_xp_bonus + 500;
       END IF;
     END IF;
 

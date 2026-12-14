@@ -1003,7 +1003,11 @@ async function showStudentHistory(studentId, studentName) {
           } else if (r.metadata.levelsCompleted !== undefined) {
             const lvlNum = r.metadata.highestLevel || r.metadata.currentLevel || r.metadata.levelsCompleted;
             const dexNum = r.metadata.pokedexCount ?? r.metadata.levelsCompleted;
-            const unitLabel = r.gameId === 'craftblockly' ? 'ítems' : 'Pokémon';
+            const unitLabel = r.gameId === 'craftblockly'
+              ? 'ítems'
+              : r.gameId === 'robloxblockly'
+                ? 'objetos'
+                : 'Pokémon';
             detail += ` <small style="color:var(--text-muted)">(Nivel ${lvlNum}/50 · ${dexNum} ${unitLabel})</small>`;
           }
         }
@@ -1351,7 +1355,7 @@ async function renderResults(showLoader = true) {
     // Panel detallado de niveles por alumno cuando se filtra por PokéCode o CraftCode
     const pokeBox = $('pokecode-class-progress');
     if (pokeBox) {
-      if (activeGameFilter === 'pokeblockly' || activeGameFilter === 'craftblockly') {
+      if (activeGameFilter === 'pokeblockly' || activeGameFilter === 'craftblockly' || activeGameFilter === 'robloxblockly') {
         pokeBox.style.display = 'block';
         await renderBlocklyClassProgress(classData.id, activeGameFilter, pokeBox);
       } else {
@@ -1402,7 +1406,8 @@ async function renderBlocklyClassProgress(classId, gameId, container) {
         pokeblockly_roca: '🪨', pokeblockly_cascada: '💧', pokeblockly_trueno: '⚡',
         pokeblockly_arcoiris: '🌈', pokeblockly_alma: '💖', pokeblockly_pantano: '🔮',
         pokeblockly_volcan: '🌋', pokeblockly_tierra: '🌍', pokeblockly_elite: '⭐',
-        pokeblockly_maestro: '🏆'
+        pokeblockly_maestro: '🏆',
+        pokeblockly_js_inicio: '💻', pokeblockly_js_mitad: '⌨️', pokeblockly_js_maestro: '⚡'
       }
     },
     craftblockly: {
@@ -1430,7 +1435,37 @@ async function renderBlocklyClassProgress(classId, gameId, container) {
         craftblockly_madera: '🪵', craftblockly_hierro: '⛏️', craftblockly_redstone: '🔴',
         craftblockly_jungla: '🌿', craftblockly_diamante: '💎', craftblockly_nether: '🔥',
         craftblockly_bastion: '🪙', craftblockly_warden: '🌌', craftblockly_end: '👁️',
-        craftblockly_dragon: '🐉'
+        craftblockly_dragon: '🐉',
+        craftblockly_js_inicio: '💻', craftblockly_js_mitad: '⌨️', craftblockly_js_maestro: '🔥'
+      }
+    },
+    robloxblockly: {
+      title: '🟦 Progreso por Niveles en BloxCode (50 Niveles Expertos)',
+      subtitle: 'Seguimiento automático del nivel actual, niveles superados, Inventario Avatar e insignias de cada alumno.',
+      openLabel: '🟦 Abrir BloxCode',
+      openPath: 'games/cyr/robloxblockly/index.html',
+      collectionLabel: 'Inventario',
+      collectionTotalLabel: 'Objetos desbloqueados',
+      collectionIcon: '🎒',
+      barColor: '#00a2ff',
+      zones: [
+        { max: 5,  icon: '🏃', name: 'Obby Clásico' },
+        { max: 10, icon: '🗼', name: 'Torre Infierno' },
+        { max: 15, icon: '🌀', name: 'Lab Tele-Port' },
+        { max: 20, icon: '💰', name: 'Fábrica Tycoon' },
+        { max: 25, icon: '🚨', name: 'Jailbreak' },
+        { max: 30, icon: '🚪', name: 'Doors Hotel' },
+        { max: 35, icon: '🍎', name: 'Blox Fruits' },
+        { max: 40, icon: '🛏️', name: 'BedWars Sky' },
+        { max: 45, icon: '🧬', name: 'Brookhaven Cyber' },
+        { max: 50, icon: '👑', name: 'Roblox Studio HQ' }
+      ],
+      medals: {
+        robloxblockly_obby: '🏃', robloxblockly_tower: '🗼', robloxblockly_teleport: '🌀',
+        robloxblockly_tycoon: '💰', robloxblockly_jailbreak: '🚨', robloxblockly_doors: '🚪',
+        robloxblockly_fruits: '🍎', robloxblockly_bedwars: '🛏️', robloxblockly_cyber: '🧬',
+        robloxblockly_studio: '👑',
+        robloxblockly_js_inicio: '💻', robloxblockly_js_mitad: '⌨️', robloxblockly_js_maestro: '💎'
       }
     }
   };

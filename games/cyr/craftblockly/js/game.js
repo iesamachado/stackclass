@@ -7,6 +7,16 @@
 
 import { requireGameAccess } from '../../../../js/common/auth.js';
 import {
+  createBlocklyWellbeingController,
+  mergeHomeDaily,
+  normalizeHomeDaily
+} from '../../../../js/common/blockly-wellbeing.js';
+import {
+  createJsModeController,
+  getJsBadgesForGame,
+  getUnlockedJsBadges
+} from '../../../../js/common/blockly-js-mode.js';
+import {
   saveGameResult,
   getUserGameProgress,
   saveUserGameProgress,
@@ -55,6 +65,8 @@ let workspace = null;
 let currentLevel = LEVELS[0];
 let sim = null;
 let renderer = null;
+let wellbeing = null;
+let jsMode = null;
 
 let isRunning = false;
 let stopRequested = false;
@@ -68,9 +80,12 @@ let selectedMapZoneId = 'madera';
 // ── Progreso Persistido (localStorage + Supabase Nube) ──────────────────
 const DEFAULT_PROGRESS = () => ({
   completedLevels: {},
+  jsCompletedLevels: {},
   unlockedItems: [],
   medalsUnlocked: [],
   savedWorkspaces: {},
+  savedJsCode: {},
+  homeDaily: null,
   lastLevelId: 1
 });
 
@@ -90,9 +105,12 @@ function loadProgress() {
         ...DEFAULT_PROGRESS(),
         ...parsed,
         completedLevels: parsed.completedLevels || {},
+        jsCompletedLevels: parsed.jsCompletedLevels || {},
         unlockedItems: Array.isArray(parsed.unlockedItems) ? parsed.unlockedItems : [],
         medalsUnlocked: Array.isArray(parsed.medalsUnlocked) ? parsed.medalsUnlocked : [],
-        savedWorkspaces: parsed.savedWorkspaces || {}
+        savedWorkspaces: parsed.savedWorkspaces || {},
+        savedJsCode: parsed.savedJsCode || {},
+        homeDaily: normalizeHomeDaily(parsed.homeDaily)
       };
       return;
     }
@@ -128,6 +146,8 @@ function buildCloudPayload() {
 
   return {
     completedLevels: progress.completedLevels,
+    jsCompletedLevels: progress.jsCompletedLevels || {},
+    jsLevelsCompleted: Object.keys(progress.jsCompletedLevels || {}).length,
     unlockedItems: progress.unlockedItems,
     pokedex: progress.unlockedItems,
     medalsUnlocked: progress.medalsUnlocked,
@@ -137,7 +157,8 @@ function buildCloudPayload() {
     levelsCompleted: completedIds.length,
     optimalLevels,
     pokedexCount: progress.unlockedItems.length,
-    totalScore: computeTotalScore()
+    totalScore: computeTotalScore(),
+    homeDaily: normalizeHomeDaily(progress.homeDaily)
   };
 }
 
@@ -169,6 +190,10 @@ function mergeCloudProgress(cloud) {
   if (cloud.lastLevelId && Number(cloud.lastLevelId) > (progress.lastLevelId || 1)) {
     progress.lastLevelId = Number(cloud.lastLevelId);
   }
+  if (cloud.jsCompletedLevels && typeof cloud.jsCompletedLevels === 'object') {
+    progress.jsCompletedLevels = { ...(progress.jsCompletedLevels || {}), ...cloud.jsCompletedLevels };
+  }
+  progress.homeDaily = mergeHomeDaily(progress.homeDaily, cloud.homeDaily);
   saveProgress();
 }
 
@@ -248,9 +273,46 @@ async function initGame() {
   initBlocklyWorkspace();
   bindUIEvents();
 
+  jsMode = createJsModeController({
+    gameId: GAME_ID,
+    totalLevels: LEVELS.length,
+    isTeacherMode,
+    getProgress: () => progress,
+    getCurrentLevel: () => currentLevel,
+    onSaveProgress: () => saveProgress(),
+    onModeChanged: (newMode) => {
+      stopExecution();
+      updateBlockCounter();
+      if (newMode === 'blocks' && workspace && window.Blockly) {
+        window.Blockly.svgResize(workspace);
+      }
+      setFeedback('info', newMode === 'js'
+        ? '💻 Modo JavaScript activo: escribe código JS real usando la guía Bloques → JS.'
+        : '🧩 Modo Bloques activo.');
+    },
+    onShowToast: showToast
+  });
+  jsMode.init();
+
   const startId = Math.min(progress.lastLevelId || 1, getHighestUnlockedLevelId());
   loadLevel(startId);
   updateGlobalCounters();
+
+  // Bienestar Digital: sin límite en clase (L–V 08:00–14:30), máx. 5 ejercicios/día en casa
+  wellbeing = createBlocklyWellbeingController({
+    gameId: GAME_ID,
+    gameName: 'CraftCode',
+    hudContainerSelector: '.craft-hud-actions',
+    isTeacherMode,
+    getProgress: () => progress,
+    onSaveAndSync: () => {
+      saveProgress();
+      scheduleCloudSync(true);
+    },
+    onOpenCollection: () => openChestModal('all'),
+    onShowToast: showToast
+  });
+  wellbeing.start();
 
   window.addEventListener('resize', () => {
     if (workspace && window.Blockly) window.Blockly.svgResize(workspace);
@@ -332,6 +394,8 @@ function loadLevel(levelId) {
     window.Blockly.svgResize(workspace);
   }
 
+  if (jsMode) jsMode.loadLevel(currentLevel);
+
   updateBlockCounter();
   renderHotbar();
   const missionExtra = sim.totalDiamonds > 0
@@ -354,11 +418,19 @@ function updateDiamondHUD() {
 }
 
 function updateBlockCounter() {
+  const pill = $('block-counter-pill');
+  if (jsMode && jsMode.isJsMode()) {
+    const lines = jsMode.getCodeLines();
+    $('blocks-used-text').textContent = `💻 ${lines} líneas JS`;
+    pill.classList.remove('status-ok', 'status-warn', 'status-over');
+    if (lines > 0) pill.classList.add('status-ok');
+    return;
+  }
+
   const used = countUsedBlocks(workspace);
   const opt = currentLevel.optimalBlocks;
   const max = currentLevel.maxBlocks;
 
-  const pill = $('block-counter-pill');
   $('blocks-used-text').textContent = `${used} / ${opt} óptimos (máx. ${max})`;
 
   pill.classList.remove('status-ok', 'status-warn', 'status-over');
@@ -369,11 +441,15 @@ function updateBlockCounter() {
 
 function updateGlobalCounters() {
   const count = progress.unlockedItems.length;
-  const badges = getUnlockedBadges(progress.completedLevels);
+  const allBadges = [...CRAFT_BADGES, ...getJsBadgesForGame(GAME_ID)];
+  const badges = [
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges(GAME_ID, progress.jsCompletedLevels)
+  ];
   const totalScore = computeTotalScore();
 
   $('chest-count-badge').textContent = `${count}/${CRAFT_CATALOG.length}`;
-  $('badges-count-badge').textContent = `${badges.length}/${CRAFT_BADGES.length}`;
+  $('badges-count-badge').textContent = `${badges.length}/${allBadges.length}`;
   $('hud-score-val').textContent = `${totalScore} pts`;
   if ($('hotbar-caught-count')) {
     $('hotbar-caught-count').textContent = `${count} / ${CRAFT_CATALOG.length}`;
@@ -444,6 +520,7 @@ function updateControlsState() {
     btnRun.classList.remove('is-stop');
     btnStep.disabled = false;
   }
+  if (!isRunning && wellbeing) wellbeing.refreshUI();
 }
 
 // ── Ejecución (Completa y Paso a Paso) ──────────────────────────────────
@@ -452,6 +529,7 @@ function stopExecution() {
   isRunning = false;
   stepGenerator = null;
   if (workspace) workspace.highlightBlock(null);
+  if (jsMode) jsMode.highlightLine(null);
   updateControlsState();
 }
 
@@ -464,6 +542,16 @@ function resetStage() {
 }
 
 function validateBeforeRun() {
+  if (jsMode && jsMode.isJsMode()) {
+    const res = jsMode.compileCurrentCode();
+    if (!res.ok) {
+      setFeedback('error', `⚠️ ${res.error}`);
+      return null;
+    }
+    updateBlockCounter();
+    return res.ast;
+  }
+
   const used = countUsedBlocks(workspace);
   if (used === 0) {
     setFeedback('warn', '🧩 Arrastra bloques desde el menú izquierdo y conéctalos debajo de "Al iniciar expedición".');
@@ -487,6 +575,7 @@ async function runProgram() {
     setFeedback('info', '⏹ Ejecución detenida.');
     return;
   }
+  if (wellbeing && !wellbeing.guardExecution()) return;
   const ast = validateBeforeRun();
   if (!ast) return;
 
@@ -516,6 +605,7 @@ async function runProgram() {
 
 async function runSingleStep() {
   if (isRunning) return;
+  if (wellbeing && !wellbeing.guardExecution()) return;
   if (!stepGenerator) {
     const ast = validateBeforeRun();
     if (!ast) return;
@@ -538,7 +628,11 @@ async function runSingleStep() {
 }
 
 async function handleStepEvent(ev) {
-  if (workspace && ev.blockId) workspace.highlightBlock(ev.blockId);
+  if (jsMode && jsMode.isJsMode()) {
+    if (ev.blockId) jsMode.highlightLine(ev.blockId);
+  } else if (workspace && ev.blockId) {
+    workspace.highlightBlock(ev.blockId);
+  }
 
   if (ev.action === 'move') {
     if (ev.ok) {
@@ -613,39 +707,61 @@ async function handleStepEvent(ev) {
 // ── Victoria, Portal, XP, Medallas y Sincronización ─────────────────────
 async function handleLevelVictory() {
   const item = getItemByLevel(currentLevel.id);
-  const usedBlocks = countUsedBlocks(workspace);
-  const isOptimal = usedBlocks <= currentLevel.optimalBlocks;
+  const inJsMode = Boolean(jsMode && jsMode.isJsMode());
+  const usedBlocks = inJsMode ? jsMode.getCodeLines() : countUsedBlocks(workspace);
+  const isOptimal = inJsMode ? true : (usedBlocks <= currentLevel.optimalBlocks);
   const levelScore = isOptimal ? 100 : 75;
+  const hadAll50Before = Object.keys(progress.completedLevels).length >= LEVELS.length;
 
   setFeedback('success', `🌀 ¡Portal activado! Desbloqueando ${item.icon} ${item.name}...`);
   await renderer.playPortalAnimation();
 
   const prevEntry = progress.completedLevels[currentLevel.id];
   let xpToAward = 0;
-  if (!prevEntry) {
-    xpToAward = currentLevel.xpBase + (isOptimal ? currentLevel.xpOptimalBonus : 0);
-  } else if (!prevEntry.optimal && isOptimal) {
-    xpToAward = currentLevel.xpOptimalBonus;
+  let jsVictory = null;
+  const prevBadges = new Set([
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges(GAME_ID, progress.jsCompletedLevels)
+  ].map(b => b.id));
+
+  if (inJsMode) {
+    jsVictory = jsMode.recordJsVictory(currentLevel.id);
+    if (jsVictory.isFirstJsClear) xpToAward = 25;
+  } else {
+    if (!prevEntry) {
+      xpToAward = currentLevel.xpBase + (isOptimal ? currentLevel.xpOptimalBonus : 0);
+    } else if (!prevEntry.optimal && isOptimal) {
+      xpToAward = currentLevel.xpOptimalBonus;
+    }
   }
 
-  const prevBadges = new Set(getUnlockedBadges(progress.completedLevels).map(b => b.id));
+  if (!inJsMode || !prevEntry) {
+    progress.completedLevels[currentLevel.id] = {
+      bestBlocks: prevEntry ? Math.min(prevEntry.bestBlocks, usedBlocks) : usedBlocks,
+      optimal: Boolean(prevEntry?.optimal || isOptimal),
+      score: prevEntry ? Math.max(prevEntry.score, levelScore) : levelScore,
+      xpAwarded: (prevEntry?.xpAwarded || 0) + xpToAward,
+      capturedAt: prevEntry?.capturedAt || new Date().toISOString()
+    };
+  }
 
-  progress.completedLevels[currentLevel.id] = {
-    bestBlocks: prevEntry ? Math.min(prevEntry.bestBlocks, usedBlocks) : usedBlocks,
-    optimal: Boolean(prevEntry?.optimal || isOptimal),
-    score: prevEntry ? Math.max(prevEntry.score, levelScore) : levelScore,
-    xpAwarded: (prevEntry?.xpAwarded || 0) + xpToAward,
-    capturedAt: prevEntry?.capturedAt || new Date().toISOString()
-  };
+  const justCompletedAll50 = !inJsMode && !hadAll50Before && Object.keys(progress.completedLevels).length >= LEVELS.length;
+  if (jsMode) jsMode.refreshToggleUI();
 
   const isNewItem = !progress.unlockedItems.includes(item.itemId);
   if (isNewItem) progress.unlockedItems.push(item.itemId);
 
-  const currentBadges = getUnlockedBadges(progress.completedLevels);
+  const currentBadges = [
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges(GAME_ID, progress.jsCompletedLevels)
+  ];
   const newlyUnlockedBadges = currentBadges.filter(b => !prevBadges.has(b.id));
   newlyUnlockedBadges.forEach(b => {
     if (!progress.medalsUnlocked.includes(b.id)) progress.medalsUnlocked.push(b.id);
   });
+
+  // Registrar ejercicio en Bienestar Digital (solo descuenta fuera de L–V 08:00–14:30)
+  const wbResult = wellbeing ? wellbeing.onLevelWon(currentLevel.id) : null;
 
   saveProgress();
   scheduleCloudSync(true);
@@ -679,7 +795,7 @@ async function handleLevelVictory() {
   $('target-item-status').className = 'target-status is-caught';
 
   triggerConfetti();
-  openVictoryModal({ item, usedBlocks, isOptimal, isNewItem, xpToAward, newlyUnlockedBadges });
+  openVictoryModal({ item, usedBlocks, isOptimal, isNewItem, xpToAward, newlyUnlockedBadges, wbResult, inJsMode, jsVictory, justCompletedAll50 });
 }
 
 async function syncScoreToClassDB(silent = false) {
@@ -724,15 +840,17 @@ function closeModal(id) {
   m.setAttribute('aria-hidden', 'true');
 }
 
-function openVictoryModal({ item, usedBlocks, isOptimal, isNewItem, xpToAward, newlyUnlockedBadges }) {
+function openVictoryModal({ item, usedBlocks, isOptimal, isNewItem, xpToAward, newlyUnlockedBadges, wbResult, inJsMode, jsVictory, justCompletedAll50 }) {
   const modal = $('modal-victory');
   $('vic-title').textContent = isNewItem ? `¡Has obtenido ${item.name}!` : `¡Nivel ${currentLevel.id} superado!`;
   $('vic-icon').textContent = item.icon;
   $('vic-item-label').textContent = `#${String(item.itemId).padStart(2, '0')} · ${item.name} (${item.rarity})`;
 
-  const starsHtml = isOptimal
-    ? `<span class="vic-pill vic-pill--gold">🌟 ¡Algoritmo Óptimo! (${usedBlocks}/${currentLevel.optimalBlocks} bloques)</span>`
-    : `<span class="vic-pill vic-pill--blue">⭐ Completado (${usedBlocks} bloques · Óptimo: ${currentLevel.optimalBlocks})</span>`;
+  const starsHtml = inJsMode
+    ? `<span class="vic-pill vic-pill--gold">💻 ¡Resuelto en JavaScript! (${jsVictory?.lines ?? usedBlocks} líneas)</span>`
+    : isOptimal
+      ? `<span class="vic-pill vic-pill--gold">🌟 ¡Algoritmo Óptimo! (${usedBlocks}/${currentLevel.optimalBlocks} bloques)</span>`
+      : `<span class="vic-pill vic-pill--blue">⭐ Completado (${usedBlocks} bloques · Óptimo: ${currentLevel.optimalBlocks})</span>`;
   const xpHtml = xpToAward > 0
     ? `<span class="vic-pill vic-pill--xp">+${xpToAward} XP ganados</span>`
     : `<span class="vic-pill vic-pill--muted">Nivel ya completado</span>`;
@@ -752,13 +870,27 @@ function openVictoryModal({ item, usedBlocks, isOptimal, isNewItem, xpToAward, n
     badgeBox.innerHTML = '';
   }
 
-  $('vic-tip').textContent = isOptimal
-    ? `¡Maestría total! ${item.name} se ha guardado en tu Cofre de CraftCode.`
-    : `Consejo: Resuélvelo en ${currentLevel.optimalBlocks} bloques o menos para ganar +${currentLevel.xpOptimalBonus} XP extra.`;
+  const wbNotice = wellbeing ? wellbeing.getVictoryNoticeHtml(wbResult?.status) : '';
+  const jsBanner = jsMode ? jsMode.getUnlockBannerHtml({ justCompletedAll50 }) : '';
+  const tipBase = inJsMode
+    ? `¡Código JavaScript impecable! Llevas ${jsMode.getJsCompletedCount()}/${LEVELS.length} niveles superados en Modo JS.`
+    : isOptimal
+      ? `¡Maestría total! ${item.name} se ha guardado en tu Cofre de CraftCode.`
+      : `Consejo: Resuélvelo en ${currentLevel.optimalBlocks} bloques o menos para ganar +${currentLevel.xpOptimalBonus} XP extra.`;
+  $('vic-tip').innerHTML = `${escapeHtml(tipBase)}${wbNotice}${jsBanner}`;
+  $('btn-launch-js-mode')?.addEventListener('click', () => {
+    closeModal('modal-victory');
+    if (jsMode) {
+      jsMode.setMode('js');
+      loadLevel(1);
+    }
+  });
 
-  $('btn-vic-next').textContent = currentLevel.id < LEVELS.length
-    ? `Siguiente Nivel (${currentLevel.id + 1}) →`
-    : '🧰 Ver Cofre Completo';
+  $('btn-vic-next').textContent = wbResult?.status?.blocked
+    ? '🌿 Ver Aviso Bienestar Digital'
+    : currentLevel.id < LEVELS.length
+      ? `Siguiente Nivel (${currentLevel.id + 1}) →`
+      : '🧰 Ver Cofre Completo';
 
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
@@ -943,21 +1075,28 @@ function renderChestGrid() {
 function openChestModal(initialFilter = null) {
   const modal = $('modal-chest');
   const unlockedSet = new Set(progress.unlockedItems);
-  const unlockedBadges = new Set(getUnlockedBadges(progress.completedLevels).map(b => b.id));
+  const allBadges = [...CRAFT_BADGES, ...getJsBadgesForGame(GAME_ID)];
+  const unlockedBadges = new Set([
+    ...getUnlockedBadges(progress.completedLevels),
+    ...getUnlockedJsBadges(GAME_ID, progress.jsCompletedLevels)
+  ].map(b => b.id));
 
   populateChestZoneSelect();
   if (initialFilter) activeDexFilter = initialFilter;
 
   $('chest-progress-text').textContent = `${unlockedSet.size} / ${CRAFT_CATALOG.length} desbloqueados`;
 
-  $('chest-badges-case').innerHTML = CRAFT_BADGES.map(b => {
+  $('chest-badges-case').innerHTML = allBadges.map(b => {
     const earned = unlockedBadges.has(b.id);
+    const reqText = b.requiredJsCount
+      ? `Modo JS: ${b.requiredJsCount} ${b.requiredJsCount === 1 ? 'nivel' : 'niveles'}`
+      : `Niveles ${b.requiredLevels[0]}–${b.requiredLevels[b.requiredLevels.length - 1]}`;
     return `
       <div class="craft-badge-card ${earned ? 'is-earned' : 'is-locked'}" title="${escapeHtml(b.desc)}">
         <div class="craft-badge-icon">${b.icon}</div>
         <div class="craft-badge-info">
           <strong>${escapeHtml(b.name)}</strong>
-          <small>${earned ? `Desbloqueado (+${b.xp} XP)` : `Niveles ${b.requiredLevels[0]}–${b.requiredLevels[b.requiredLevels.length - 1]}`}</small>
+          <small>${earned ? `Desbloqueado (+${b.xp} XP)` : reqText}</small>
         </div>
       </div>
     `;
@@ -1025,7 +1164,9 @@ async function loadTeacherProgressTable(classId) {
       <div class="teacher-kpi"><strong>${totalItems} 🧰</strong><small>Objetos desbloqueados</small></div>
     `;
 
-    const badgeIconMap = Object.fromEntries(CRAFT_BADGES.map(b => [b.id, b.icon]));
+    const badgeIconMap = Object.fromEntries(
+      [...CRAFT_BADGES, ...getJsBadgesForGame(GAME_ID)].map(b => [b.id, b.icon])
+    );
 
     wrap.innerHTML = `
       <table class="teacher-prog-table">
@@ -1094,6 +1235,13 @@ function bindUIEvents() {
 
   $('btn-clear-blocks')?.addEventListener('click', () => {
     if (isRunning) stopExecution();
+    if (jsMode && jsMode.isJsMode()) {
+      jsMode.resetCurrentLevelCode();
+      updateBlockCounter();
+      resetStage();
+      setFeedback('info', '🧹 Código JavaScript reiniciado.');
+      return;
+    }
     if (!workspace) return;
     resetWorkspaceToStarter(workspace, currentLevel);
     delete progress.savedWorkspaces[currentLevel.id];
@@ -1166,6 +1314,10 @@ function bindUIEvents() {
   });
   $('btn-vic-next')?.addEventListener('click', () => {
     closeModal('modal-victory');
+    if (wellbeing && wellbeing.getStatus().blocked) {
+      wellbeing.openModal();
+      return;
+    }
     if (currentLevel.id < LEVELS.length) loadLevel(currentLevel.id + 1);
     else openChestModal('all');
   });
