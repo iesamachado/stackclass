@@ -36,7 +36,8 @@ const PLATFORM_IMAGES = {
     { name: 'Licencia CC SA', src: '../img/tic2/sa.svg' },
     { name: 'Licencia CC NC', src: '../img/tic2/nc.svg' },
     { name: 'Licencia CC ND', src: '../img/tic2/nd.svg' }
-  ]
+  ],
+  fyq3: []
 };
 
 // ── Guard de Seguridad ───────────────────────────────────────────────
@@ -55,13 +56,13 @@ requireAuth({
 // ── Inicialización del Editor ─────────────────────────────────────────
 function initEditorApp() {
   const params = getUrlParams();
-  if (params.subjectId && (params.subjectId === 'cyr' || params.subjectId === 'tic2')) {
+  if (params.subjectId && ['cyr', 'tic2', 'fyq3'].includes(params.subjectId)) {
     currentSubject = params.subjectId;
   }
   if (params.topicId) {
     currentTopicId = params.topicId;
   } else {
-    currentTopicId = currentSubject === 'cyr' ? 'block1' : 'topic_kanban';
+    currentTopicId = currentSubject === 'cyr' ? 'block1' : (currentSubject === 'tic2' ? 'topic_kanban' : '');
   }
 
   $('select-subject').value = currentSubject;
@@ -82,7 +83,7 @@ function setupSelectEvents() {
       return;
     }
     currentSubject = e.target.value;
-    const defaultTopic = currentSubject === 'cyr' ? 'block1' : 'topic_kanban';
+    const defaultTopic = currentSubject === 'cyr' ? 'block1' : (currentSubject === 'tic2' ? 'topic_kanban' : '');
     loadTopicsSelector(currentSubject, defaultTopic);
   });
 
@@ -119,6 +120,19 @@ function loadTopicsSelector(subjectId, selectTopicId = null) {
   } else if (topics.length > 0) {
     select.value = topics[0].id;
     currentTopicId = topics[0].id;
+  } else {
+    currentTopicId = '';
+    currentTopicData = null;
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Sin bloques temáticos todavía';
+    select.appendChild(opt);
+    $('input-topic-icon').value = '🧪';
+    $('input-topic-name').value = '';
+    $('input-topic-desc').value = '';
+    $('editor-visual').innerHTML = '<p>Esta asignatura todavía no tiene bloques temáticos configurados.</p>';
+    $('editor-html').value = '';
+    return;
   }
 
   loadTopicContent(currentTopicId);

@@ -716,13 +716,16 @@ En este juego aprenderás a identificar y contrarrestar ataques cibernéticos en
   }
 ];
 
+export const FYQ3_CLASSROOM_TASKS = [];
+
 export const CLASSROOM_TASKS_BY_SUBJECT = {
   tic2: TIC2_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'tic2', isGame: Boolean(t.isGame), gameId: t.gameId || null })),
-  cyr: CYR_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'cyr', isGame: Boolean(t.isGame), gameId: t.gameId || null }))
+  cyr: CYR_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'cyr', isGame: Boolean(t.isGame), gameId: t.gameId || null })),
+  fyq3: FYQ3_CLASSROOM_TASKS.map(t => ({ ...t, subjectId: 'fyq3', isGame: Boolean(t.isGame), gameId: t.gameId || null }))
 };
 
 export function getClassroomTasks(subjectId) {
-  const norm = subjectId === 'tic2' ? 'tic2' : 'cyr';
+  const norm = CLASSROOM_TASKS_BY_SUBJECT[subjectId] ? subjectId : 'cyr';
   return CLASSROOM_TASKS_BY_SUBJECT[norm] || [];
 }
 
@@ -730,5 +733,6 @@ export function getClassroomTasks(subjectId) {
 // Provee todos los items marcados o filtrables
 export const CLASSROOM_TASKS = [
   ...CLASSROOM_TASKS_BY_SUBJECT.tic2,
-  ...CLASSROOM_TASKS_BY_SUBJECT.cyr
+  ...CLASSROOM_TASKS_BY_SUBJECT.cyr,
+  ...CLASSROOM_TASKS_BY_SUBJECT.fyq3
 ];

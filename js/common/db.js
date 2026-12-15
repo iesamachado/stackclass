@@ -13,6 +13,7 @@
 import { supabase } from './supabase-config.js';
 import { LOCAL_TOPICS } from './topics_data.js';
 import { CLASSROOM_TASKS, CLASSROOM_TASKS_BY_SUBJECT, OFFLINE_RUBRIC, isGameTask } from './tasks.js';
+import { GAMES, DEFAULT_GAMES } from './utils.js';
 export { supabase };
 
 // ══════════════════════════════════════════════════════════════════
@@ -414,29 +415,30 @@ export async function createClass(teacherId, arg1, arg2, arg3, arg4) {
     }
     const nameLower = String(name || '').toLowerCase();
     const levelStr = String(level || '').toLowerCase();
+    const isFyq3 = nameLower.includes('física') || nameLower.includes('fisica') || nameLower.includes('química') || nameLower.includes('quimica') || /\bfyq\b/i.test(nameLower);
     const isEso = levelStr.includes('eso') || nameLower.includes('eso') || levelStr === '1' || levelStr === '3';
-    const isTic2 = !isEso && (
+    const isTic2 = !isEso && !isFyq3 && (
       levelStr.includes('bach') ||
       nameLower.includes('bachillerato') ||
       nameLower.includes('bach') ||
       /\b(tic|tic2|ticii|tic-2)\b/i.test(nameLower) ||
       nameLower.includes('tecnologías de la información')
     );
-    subjectId = isTic2 ? 'tic2' : 'cyr';
+    subjectId = isFyq3 ? 'fyq3' : (isTic2 ? 'tic2' : 'cyr');
   }
 
   // Asegurar que la asignatura sea válida
-  if (!['cyr', 'tic2'].includes(subjectId)) {
+  if (!['cyr', 'tic2', 'fyq3'].includes(subjectId)) {
     subjectId = 'cyr';
   }
 
-  const defaultGames = subjectId === 'tic2'
-    ? ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders']
-    : ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith', 'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly', 'craftblockly', 'robloxblockly'];
+  const defaultGames = DEFAULT_GAMES[subjectId] || [];
 
   const defaultTopics = subjectId === 'tic2'
     ? ['topic_kanban', 'topic_drive', 'topic_multimedia', 'topic_cms', 'topic_cyber', 'topic_html', 'topic_js', 'topic_js_adv']
-    : ['block1', 'block2', 'block3', 'block4', 'block5'];
+    : subjectId === 'fyq3'
+      ? []
+      : ['block1', 'block2', 'block3', 'block4', 'block5'];
 
   const pin = Math.floor(100000 + Math.random() * 900000).toString();
   const { data, error } = await supabase.from('classes')
@@ -1180,8 +1182,12 @@ export async function saveGameResult(arg1, arg2, arg3, arg4, arg5, arg6 = {}) {
     } catch (e) {}
   }
   if (!subjectId) {
-    const ticGames = ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders'];
-    subjectId = ticGames.includes(gameId) ? 'tic2' : 'cyr';
+    if (GAMES[gameId]?.subjectId) {
+      subjectId = GAMES[gameId].subjectId;
+    } else {
+      const ticGames = ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders'];
+      subjectId = ticGames.includes(gameId) ? 'tic2' : 'cyr';
+    }
   }
 
   // Si classId es null (modo práctica, partida libre o docente testeando),
@@ -1886,7 +1892,7 @@ export async function getExamResultsByExam(examId) {
 // ══════════════════════════════════════════════════════════════════
 
 export async function getClassroomTasks(subjectId) {
-  const targetSubject = (subjectId === 'tic2') ? 'tic2' : 'cyr';
+  const targetSubject = CLASSROOM_TASKS_BY_SUBJECT[subjectId] ? subjectId : 'cyr';
   try {
     const { data, error } = await supabase
       .from('classroom_tasks')

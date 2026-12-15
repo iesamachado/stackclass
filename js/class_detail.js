@@ -1,5 +1,5 @@
 import { requireAuth, currentUser, currentProfile, classroomToken, refreshClassroomToken, isAdmin } from './common/auth.js';
-import { CLASSROOM_TASKS, TIC2_CLASSROOM_TASKS, CYR_CLASSROOM_TASKS, OFFLINE_RUBRIC, isGameTask } from './common/tasks.js';
+import { CLASSROOM_TASKS, CLASSROOM_TASKS_BY_SUBJECT, TIC2_CLASSROOM_TASKS, CYR_CLASSROOM_TASKS, OFFLINE_RUBRIC, isGameTask } from './common/tasks.js';
 import {
   getClass, updateClass, getClassMembers, getClassAssignments,
   toggleGameInClass, toggleTopicInClass, createAssignment, updateAssignment, deleteAssignment,
@@ -48,19 +48,29 @@ export function resolveClassSubject(cls) {
   const nameLower = String(cls.name || '').toLowerCase();
   const levelStr = String(cls.level || '').toLowerCase();
 
-  // 1. Si el nombre o nivel indican claramente ESO (1º ESO, 2º ESO, etc.), es CyR
+  // 1. Si tiene explícitamente Física y Química (o su nombre lo indica)
+  if (
+    cls.subject_id === 'fyq3' || cls.subjectId === 'fyq3' ||
+    nameLower.includes('física') || nameLower.includes('fisica') ||
+    nameLower.includes('química') || nameLower.includes('quimica') ||
+    /\bfyq\b/i.test(nameLower)
+  ) {
+    return 'fyq3';
+  }
+
+  // 2. Si el nombre o nivel indican claramente ESO (1º ESO, 2º ESO, etc.), es CyR
   if (levelStr.includes('eso') || levelStr === '1' || levelStr === '3' || nameLower.includes('eso') || nameLower.includes('computación') || nameLower.includes('computacion') || nameLower.includes('robótica') || nameLower.includes('robotica')) {
     if (!levelStr.includes('bach') && !nameLower.includes('bach')) {
       return 'cyr';
     }
   }
 
-  // 2. Si el nombre o nivel indican Bachillerato, es TIC2
+  // 3. Si el nombre o nivel indican Bachillerato, es TIC2
   if (levelStr.includes('bach') || nameLower.includes('bach') || nameLower.includes('bachillerato') || /\b(tic2|ticii|tic-2)\b/i.test(nameLower)) {
     return 'tic2';
   }
 
-  // 3. Si tiene subject_id o subjectId explícito válido
+  // 4. Si tiene subject_id o subjectId explícito válido
   if (cls.subject_id === 'tic2' || cls.subjectId === 'tic2') return 'tic2';
   if (cls.subject_id === 'cyr' || cls.subjectId === 'cyr') return 'cyr';
 
@@ -196,12 +206,12 @@ function initChangeSubjectModal() {
 
   const openModal = () => {
     const classSubj = resolveClassSubject(classData);
-    const level = classData.level || (classSubj === 'tic2' ? '2' : '1');
+    const level = classData.level || (classSubj === 'tic2' ? '2' : (classSubj === 'fyq3' ? '3' : '1'));
     const combinedVal = `${classSubj}_${level}`;
     if (select.querySelector(`option[value="${combinedVal}"]`)) {
       select.value = combinedVal;
     } else {
-      select.value = classSubj === 'tic2' ? 'tic2_2' : 'cyr_1';
+      select.value = classSubj === 'tic2' ? 'tic2_2' : (classSubj === 'fyq3' ? 'fyq3_3' : 'cyr_1');
     }
     modal.classList.add('modal-backdrop--visible');
     modal.setAttribute('aria-hidden', 'false');
@@ -226,7 +236,12 @@ function initChangeSubjectModal() {
       await updateClass(classData.id, { subject_id: newSubj, level: newLevel });
       classData.subject_id = newSubj;
       classData.level = newLevel;
-      showToast('Actualizado', `Clase configurada como ${newSubj === 'tic2' ? 'TIC II (2º Bach)' : `Computación y Robótica (${newLevel}º ESO)`}`, 'success');
+      const subjLabel = newSubj === 'tic2'
+        ? 'TIC II (2º Bach)'
+        : newSubj === 'fyq3'
+          ? 'Física y Química (3º ESO)'
+          : `Computación y Robótica (${newLevel}º ESO)`;
+      showToast('Actualizado', `Clase configurada como ${subjLabel}`, 'success');
       closeModal();
       setTimeout(() => window.location.reload(), 600);
     } catch (err) {
@@ -279,7 +294,9 @@ async function loadGamesTab() {
       </div>`;
   }
 
-  let html = subjectGames.map(g => renderGameRow(g)).join('');
+  let html = subjectGames.length > 0
+    ? subjectGames.map(g => renderGameRow(g)).join('')
+    : `<p class="empty-state" style="padding:var(--space-4); text-align:center;">Todavía no hay juegos específicos implementados para esta asignatura. Consulta el <a href="roadmap.html?subject=${encodeURIComponent(classSubject)}">Roadmap</a> o habilita juegos de otras asignaturas abajo.</p>`;
 
   if (otherGames.length > 0) {
     const activeOtherCount = otherGames.filter(g => enabled.includes(g.id)).length;
@@ -919,7 +936,7 @@ async function showStudentHistory(studentId, studentName) {
     const { data: offlineData } = await supabase.from('offline_grades').select('*')
       .in('student_id', studentIds).order('updated_at', { ascending: true });
     const classSubject = resolveClassSubject(classData);
-    const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+    const subjectCatalog = CLASSROOM_TASKS_BY_SUBJECT[classSubject] || [];
     (offlineData || []).forEach(r => {
       if (r.score === null || r.score === undefined) return;
       const taskObj = (currentClassroomTasks || []).find(t => String(t.id || t.taskId) === String(r.task_id)) || subjectCatalog.find(t => String(t.id || t.taskId) === String(r.task_id)) || CLASSROOM_TASKS.find(t => String(t.id || t.taskId) === String(r.task_id));
@@ -2600,7 +2617,7 @@ async function loadOfflineTasksTab() {
       e.stopPropagation();
       const taskId = btn.dataset.task;
       const classSubject = resolveClassSubject(classData);
-      const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+      const subjectCatalog = CLASSROOM_TASKS_BY_SUBJECT[classSubject] || [];
       const task = currentClassroomTasks.find(t => t.id === taskId) || subjectCatalog.find(t => t.id === taskId) || CLASSROOM_TASKS.find(t => t.id === taskId);
       const config = offlineTasksConfig[taskId] || {};
       
@@ -2649,7 +2666,7 @@ async function loadOfflineTasksTab() {
 async function renderInlineRubric(taskId, uid, container) {
   const classSubject = resolveClassSubject(classData);
   const taskList = currentClassroomTasks.length > 0 ? currentClassroomTasks : await getClassroomTasks(classSubject);
-  const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+  const subjectCatalog = CLASSROOM_TASKS_BY_SUBJECT[classSubject] || [];
   const task = taskList.find(t => t.id === taskId) || subjectCatalog.find(t => t.id === taskId) || CLASSROOM_TASKS.find(t => t.id === taskId);
   
   let gradeData = null;
@@ -2782,7 +2799,7 @@ async function renderInlineRubric(taskId, uid, container) {
 
 function exportToSeneca(offlineGrades) {
   const classSubject = resolveClassSubject(classData);
-  const candidateTasks = (currentClassroomTasks.length > 0 ? currentClassroomTasks : (classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS))
+  const candidateTasks = (currentClassroomTasks.length > 0 ? currentClassroomTasks : (CLASSROOM_TASKS_BY_SUBJECT[classSubject] || []))
     .filter(t => !isGameTask(t));
   const activeTasks = candidateTasks.filter(t => offlineTasksConfig[t.id]?.isActive === true || offlineTasksConfig[t.id]?.is_active === true);
   const taskList = activeTasks.length > 0 ? activeTasks : candidateTasks;
@@ -2933,7 +2950,7 @@ if ($('btn-close-edit-task')) {
       const headerTitle = document.querySelector(`.task-accordion-header[data-task="${taskId}"] h3`);
       if (headerTitle) {
         const classSubject = resolveClassSubject(classData);
-        const subjectCatalog = classSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+        const subjectCatalog = CLASSROOM_TASKS_BY_SUBJECT[classSubject] || [];
         const task = currentClassroomTasks.find(t => t.id === taskId) || subjectCatalog.find(t => t.id === taskId) || CLASSROOM_TASKS.find(t => t.id === taskId);
         const index = currentClassroomTasks.findIndex(t => t.id === taskId);
         const rubricCount = (editingTaskRubric || []).length;
@@ -2988,7 +3005,9 @@ async function loadCurriculumMatrixTab() {
   const classSubject = resolveClassSubject(classData);
   const classLevel = classSubject === 'tic2'
     ? '2'
-    : ((classData.level && classData.level.includes('2')) ? '2' : (classData.level && classData.level.includes('3')) ? '3' : '1');
+    : classSubject === 'fyq3'
+      ? '3'
+      : ((classData.level && classData.level.includes('2')) ? '2' : (classData.level && classData.level.includes('3')) ? '3' : '1');
 
   // Inicializar mapping de trabajo a partir de la clase (o vacío para usar genérico)
   if (!matrixWorkingMapping) {
@@ -3370,7 +3389,9 @@ async function loadGradebookTab() {
     const classSubject = resolveClassSubject(classData);
     const classLevel = classSubject === 'tic2'
       ? '2'
-      : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
+      : classSubject === 'fyq3'
+        ? '3'
+        : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
 
     // Recopilar IDs y alias de todos los alumnos de la clase (incluyendo legacy UIDs)
     const studentIds = members.map(m => m.id || m.uid).filter(Boolean);
@@ -3808,7 +3829,9 @@ function renderGradebookTable() {
   const classSubject = resolveClassSubject(classData);
   const classLevel = classSubject === 'tic2'
     ? '2'
-    : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
+    : classSubject === 'fyq3'
+      ? '3'
+      : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
   const rawMapping = classData.criteriaMapping || classData.criteria_mapping || null;
   const criteriaMapping = getEffectiveCriteriaMapping(classSubject, classLevel, rawMapping);
 
@@ -4172,7 +4195,9 @@ function openStudentEvolutionModal(studentId) {
   const classSubject = resolveClassSubject(classData);
   const classLevel = classSubject === 'tic2'
     ? '2'
-    : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
+    : classSubject === 'fyq3'
+      ? '3'
+      : ((classData.level && String(classData.level).includes('2')) ? '2' : (classData.level && String(classData.level).includes('3')) ? '3' : '1');
   const rawMapping = classData.criteriaMapping || classData.criteria_mapping || null;
   const criteriaMapping = getEffectiveCriteriaMapping(classSubject, classLevel, rawMapping);
 

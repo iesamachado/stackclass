@@ -38,6 +38,9 @@ export const DEFAULT_GAME_TARGET_SCORES = {
   pokeblockly:   1000,
   craftblockly:  1000,
   robloxblockly: 1000,
+  element_invaders: 500,
+  valenclash:       500,
+  chemdetector:     500,
   default:      100
 };
 
@@ -146,7 +149,7 @@ export function normalizeTestScore(rawScore, maxPossible) {
  * Devuelve el catálogo de tests de repaso de temario para la asignatura dada.
  */
 export function getSubjectReviewTests(subjectId = 'cyr') {
-  const normSubject = subjectId === 'tic2' ? 'tic2' : 'cyr';
+  const normSubject = ['tic2', 'cyr', 'fyq3'].includes(subjectId) ? subjectId : 'cyr';
   return Object.values(TOPICS)
     .filter(t => t.subjectId === normSubject)
     .map(top => ({
@@ -175,6 +178,14 @@ export const COMPETENCIES_DEF = {
     '3': { code: 'CE 3', name: 'Publicación Web y Accesibilidad', short: 'CE3 Web', icon: '🌍' },
     '4': { code: 'CE 4', name: 'Trabajo Colaborativo y Multimedia', short: 'CE4 Multimedia', icon: '🎙️' },
     '5': { code: 'CE 5', name: 'Programación y Algoritmia Avanzada', short: 'CE5 Programación', icon: '⚡' }
+  },
+  fyq3: {
+    '1': { code: 'CE 1', name: 'Fenómenos Fisicoquímicos y Resolución de Problemas', short: 'CE1 Fenómenos', icon: '⚛️' },
+    '2': { code: 'CE 2', name: 'Metodología Científica e Indagación', short: 'CE2 Indagación', icon: '🔬' },
+    '3': { code: 'CE 3', name: 'Lenguaje IUPAC, Formulación y Laboratorio', short: 'CE3 Formulación', icon: '🧪' },
+    '4': { code: 'CE 4', name: 'Recursos Digitales y Aprendizaje Científico', short: 'CE4 Digital', icon: '💻' },
+    '5': { code: 'CE 5', name: 'Trabajo Colaborativo en Ciencia', short: 'CE5 Colaboración', icon: '🤝' },
+    '6': { code: 'CE 6', name: 'Ciencia, Tecnología y Sociedad', short: 'CE6 CTS', icon: '🌍' }
   }
 };
 
@@ -292,7 +303,7 @@ export function calculateGradebook({
   level = '1',
   studentIdAliases = {}
 }) {
-  const normSubject = subjectId === 'tic2' ? 'tic2' : 'cyr';
+  const normSubject = COMPETENCIES_DEF[subjectId] ? subjectId : 'cyr';
   const compDefs = COMPETENCIES_DEF[normSubject] || COMPETENCIES_DEF.cyr;
 
   // Si no se proporcionaron tests de repaso explícitos, obtener el catálogo del temario

@@ -226,6 +226,9 @@ function setupModals() {
     if (subject === 'tic2') {
       levelSelect.innerHTML = `<option value="2" selected>2º Bachillerato</option>`;
       if (nameInput) nameInput.placeholder = 'Ej: 2º Bachillerato TIC II Grupo A';
+    } else if (subject === 'fyq3') {
+      levelSelect.innerHTML = `<option value="3" selected>3º ESO</option>`;
+      if (nameInput) nameInput.placeholder = 'Ej: 3º ESO Física y Química Grupo A';
     } else {
       levelSelect.innerHTML = `
         <option value="1" selected>1º ESO</option>
@@ -261,7 +264,7 @@ function setupModals() {
     const subjectId = $('class-subject-input')?.value || 'cyr';
     const name = $('class-name-input').value.trim();
     if (!name) return;
-    const level = $('class-level-input')?.value || (subjectId === 'tic2' ? '2' : '1');
+    const level = $('class-level-input')?.value || (subjectId === 'tic2' ? '2' : (subjectId === 'fyq3' ? '3' : '1'));
     const studentsRaw = $('class-students-input')?.value || '';
 
     try {
@@ -399,10 +402,15 @@ async function doImportClassroom(token) {
 
       // 1. Crear clase en base de datos
       const nameLower = name.toLowerCase();
+      const isFyq3 = nameLower.includes('física') || nameLower.includes('fisica') || nameLower.includes('química') || nameLower.includes('quimica') || /\bfyq\b/i.test(nameLower);
       const isEso = nameLower.includes('eso') || /\b(1|2|3)\b/.test(nameLower) || nameLower.includes('primero') || nameLower.includes('segundo') || nameLower.includes('tercero') || nameLower.includes('computación') || nameLower.includes('computacion') || nameLower.includes('robótica') || nameLower.includes('robotica');
       const isBach = nameLower.includes('bach') || nameLower.includes('bachillerato');
-      const detectedSubject = (!isEso && (isBach || /\b(tic|tic2|ticii|tic-2)\b/i.test(nameLower))) ? 'tic2' : 'cyr';
-      const detectedLevel = detectedSubject === 'tic2' ? '2' : (nameLower.includes('2') ? '2' : (nameLower.includes('3') ? '3' : '1'));
+      const detectedSubject = isFyq3
+        ? 'fyq3'
+        : ((!isEso && (isBach || /\b(tic|tic2|ticii|tic-2)\b/i.test(nameLower))) ? 'tic2' : 'cyr');
+      const detectedLevel = detectedSubject === 'tic2'
+        ? '2'
+        : (detectedSubject === 'fyq3' ? '3' : (nameLower.includes('2') ? '2' : (nameLower.includes('3') ? '3' : '1')));
       const cls = await createClass(currentUser.uid, detectedSubject, name, detectedLevel, { classroomCourseId: courseId });
       
       // 2. Traer alumnos de Classroom

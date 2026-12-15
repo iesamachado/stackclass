@@ -207,6 +207,9 @@
           <button type="button" class="subject-tab-btn" id="tab-tic2" data-subject="tic2" role="tab" aria-selected="false">
             💻 TIC II (2º Bachillerato)
           </button>
+          <button type="button" class="subject-tab-btn" id="tab-fyq3" data-subject="fyq3" role="tab" aria-selected="false">
+            🧪 Física y Química (3º ESO)
+          </button>
         </div>
       </header>
 
@@ -361,6 +364,45 @@
             criteria: ['TIC2.2.2 - Protección de la privacidad en Internet']
           }
         ]
+      },
+      fyq3: {
+        title: '🚀 Roadmap de Juegos — Física y Química (3º ESO)',
+        desc: 'Planificación de futuros mini-juegos de Tabla Periódica y Formulación Inorgánica IUPAC vinculados a la normativa LOMLOE de Andalucía.',
+        courseId: 'fyq3',
+        levelBadge: '3º ESO',
+        normative: 'LOMLOE Andalucía (Física y Química 3º ESO)',
+        games: [
+          {
+            id: 'chemforge',
+            icon: '⚗️',
+            title: 'ChemForge (La Fragua Molecular)',
+            status: 'todo',
+            statusBadge: '⏳ ToDo',
+            desc: 'Taller de síntesis de compuestos binarios. Arrastra átomos desde la tabla periódica al crisol y ajusta las proporciones viendo la balanza de estados de oxidación en tiempo real hasta lograr electroneutralidad (carga 0).',
+            block: 'B. Formulación Binaria y Valencias',
+            criteria: ['FYQ.3.2 - Formulación inorgánica IUPAC', 'FYQ.1.2 - Resolución de problemas químicos']
+          },
+          {
+            id: 'nomenclator',
+            icon: '🎯',
+            title: 'Nomenclator IUPAC',
+            status: 'todo',
+            statusBadge: '⏳ ToDo',
+            desc: 'Entrenador ágil bidireccional con rachas y combos: traduce fórmulas a nombres sistemáticos (prefijos) y de Stock (números romanos), y viceversa, con filtros por óxidos, hidruros, hidrácidos y sales binarias.',
+            block: 'B. Nomenclatura IUPAC (Composición y Stock)',
+            criteria: ['FYQ.3.2 - Nomenclatura y formulación IUPAC']
+          },
+          {
+            id: 'periodic_quest',
+            icon: '🗺️',
+            title: 'Mapa Periódico (Periodic Quest)',
+            status: 'todo',
+            statusBadge: '⏳ ToDo',
+            desc: 'Puzzle espacial sobre una tabla periódica muda: ubica elementos según grupo, periodo, carácter metálico/no metálico y valencia típica para dominar la estructura de la tabla y predecir tipos de enlace.',
+            block: 'B. Organización de la Tabla Periódica',
+            criteria: ['FYQ.3.1 - Interpretación de la Tabla Periódica', 'FYQ.6.1 - Evolución científica']
+          }
+        ]
       }
     };
 
@@ -377,7 +419,7 @@
     function initRoadmapPage() {
       const params = getUrlParams();
       const subjectParam = params.subject || params.courseId || params.subjectId;
-      if (subjectParam && (subjectParam === 'tic2' || subjectParam === 'cyr')) {
+      if (subjectParam && ROADMAP_DATA[subjectParam]) {
         activeSubject = subjectParam;
       }
 
@@ -485,7 +527,10 @@
       // Grid de Juegos Ya Implementados
       const implementedGrid = $('implemented-grid');
       if (implementedGrid) {
-        implementedGrid.innerHTML = implementedGames.map(g => `
+        if (implementedGames.length === 0) {
+          implementedGrid.innerHTML = `<p class="empty-state" style="grid-column: 1 / -1; text-align: center; padding: var(--space-4);">Todavía no hay juegos implementados en esta asignatura. ¡Elige el primero de las propuestas del roadmap!</p>`;
+        } else {
+          implementedGrid.innerHTML = implementedGames.map(g => `
           <div class="implemented-card">
             <div class="implemented-card-info">
               <div style="font-size: 1.8rem; flex-shrink: 0;">${escapeHtml(g.icon)}</div>
@@ -499,6 +544,7 @@
             </a>
           </div>
         `).join('');
+        }
       }
     }
   </script>

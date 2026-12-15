@@ -244,7 +244,7 @@ function setupEvents(user) {
       btn.disabled = true;
       status.textContent = 'Calculando... (puede tardar unos segundos)';
       const { supabase } = await import('./common/supabase-config.js');
-      const { computeGameXP, loadMedals, MEDAL_XP, TIC2_MEDALS_CATALOG, CYR_MEDALS_CATALOG } = await import('./common/gamification.js');
+      const { computeGameXP, loadMedals, MEDAL_XP, getMedalsForSubject } = await import('./common/gamification.js');
       const { HISTORICAL_USER_MEDALS } = await import('./common/historical_medals.js');
       await loadMedals();
 
@@ -266,7 +266,7 @@ function setupEvents(user) {
 
         // Medallas base auténticas consolidadas de Firebase si existen, o del perfil
         const baseMedalsList = HISTORICAL_USER_MEDALS[cleanEmail]?.medals || (u.logros || []).map(l => typeof l === 'string' ? l : (l.id || l.medal_id));
-        const validMedalCatalog = sub === 'tic2' ? TIC2_MEDALS_CATALOG : CYR_MEDALS_CATALOG;
+        const validMedalCatalog = getMedalsForSubject(sub);
         const validMedalIds = new Set(validMedalCatalog.map(m => m.id));
 
         const cleanMedals = new Set();
@@ -389,6 +389,12 @@ function setupEvents(user) {
           if (curXP >= 12000) medals.add('aprendiz');
           if (curXP >= 35000) medals.add('veterano');
           if (curXP >= 100000) medals.add('leyenda');
+        } else if (sub === 'fyq3') {
+          if (curXP >= 500) medals.add('novato');
+          if (curXP >= 2000) medals.add('aprendiz');
+          if (curXP >= 5000) medals.add('veterano');
+          if (curXP >= 15000) medals.add('maestro_xp');
+          if (curXP >= 30000) medals.add('leyenda');
         } else {
           // CyR
           if (curXP >= 500) medals.add('novato');

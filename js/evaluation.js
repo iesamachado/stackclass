@@ -1,4 +1,4 @@
-import { CYR_EVALUATION_DATA, TIC2_EVALUATION_DATA, EVALUATION_DATA, COURSES, GAMES, TOPICS, $, escapeHtml, getUrlParams } from './common/utils.js';
+import { CYR_EVALUATION_DATA, TIC2_EVALUATION_DATA, FYQ3_EVALUATION_DATA, EVALUATION_DATA, COURSES, GAMES, TOPICS, $, escapeHtml, getUrlParams } from './common/utils.js';
 import { CLASSROOM_TASKS, isGameTask } from './common/tasks.js';
 import { renderHeader } from './common/ui.js';
 import { requireAuth } from './common/auth.js';
@@ -72,11 +72,22 @@ function calculateAllTaskWeights() {
     '5': ['5.1', '5.2', '5.3']
   };
 
+  const fyq3Ces = {
+    '1': ['1.1', '1.2', '1.3'],
+    '2': ['2.1', '2.2', '2.3'],
+    '3': ['3.1', '3.2', '3.3'],
+    '4': ['4.1', '4.2'],
+    '5': ['5.1', '5.2'],
+    '6': ['6.1', '6.2']
+  };
+
   const cyrTasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'cyr' && !isGameTask(t));
   const tic2Tasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'tic2' && !isGameTask(t));
+  const fyq3Tasks = CLASSROOM_TASKS.filter(t => t.subjectId === 'fyq3' && !isGameTask(t));
 
   calculateTaskWeightsForSubject(cyrTasks, cyrCes);
   calculateTaskWeightsForSubject(tic2Tasks, tic2Ces);
+  calculateTaskWeightsForSubject(fyq3Tasks, fyq3Ces);
 }
 
 function getSubjectTasks(subjectId = currentSubject) {
@@ -88,6 +99,8 @@ function updatePageHeader() {
   if (desc) {
     if (currentSubject === 'tic2') {
       desc.textContent = 'Planificación basada en la normativa de Tecnologías de la Información y Comunicación II (2º Bachillerato).';
+    } else if (currentSubject === 'fyq3') {
+      desc.textContent = 'Planificación basada en la normativa LOMLOE de Física y Química (3º ESO) en Andalucía.';
     } else {
       desc.textContent = 'Planificación basada en la normativa de Computación y Robótica de Andalucía.';
     }
@@ -101,6 +114,9 @@ function populateLevelSelect() {
   if (currentSubject === 'tic2') {
     levelSelect.innerHTML = `<option value="2">2º Bachillerato</option>`;
     currentLevel = '2';
+  } else if (currentSubject === 'fyq3') {
+    levelSelect.innerHTML = `<option value="3">3º ESO</option>`;
+    currentLevel = '3';
   } else {
     levelSelect.innerHTML = `
       <option value="1">1º ESO</option>
@@ -131,7 +147,7 @@ function initEvaluationPage() {
 
   const params = getUrlParams();
   const requestedSubject = params.subject || params.subjectId || params.course || params.courseId;
-  if (requestedSubject && (requestedSubject === 'tic2' || requestedSubject === 'cyr')) {
+  if (requestedSubject && EVALUATION_DATA[requestedSubject]) {
     currentSubject = requestedSubject;
   }
 
@@ -154,7 +170,7 @@ function initEvaluationPage() {
   populateLevelSelect();
   updatePageHeader();
 
-  if (params.level && (currentSubject === 'cyr' ? ['1', '2', '3'].includes(params.level) : params.level === '2')) {
+  if (params.level && (currentSubject === 'cyr' ? ['1', '2', '3'].includes(params.level) : (currentSubject === 'fyq3' ? params.level === '3' : params.level === '2'))) {
     currentLevel = params.level;
     if (levelSelect) levelSelect.value = currentLevel;
   }
@@ -219,7 +235,7 @@ function getTaskButton(t) {
 }
 
 function renderByCriterion(level) {
-  const evalData = currentSubject === 'tic2' ? TIC2_EVALUATION_DATA : CYR_EVALUATION_DATA;
+  const evalData = EVALUATION_DATA[currentSubject] || CYR_EVALUATION_DATA;
   const criteriaList = evalData[level] || evalData[Object.keys(evalData)[0]] || [];
 
   $('eval-thead').innerHTML = `
@@ -231,7 +247,7 @@ function renderByCriterion(level) {
   `;
 
   const tasks = getSubjectTasks(currentSubject);
-  const isEvaluatedLevel = (currentSubject === 'cyr' && level == 1) || (currentSubject === 'tic2' && level == 2);
+  const isEvaluatedLevel = (currentSubject === 'cyr' && level == 1) || (currentSubject === 'tic2' && level == 2) || (currentSubject === 'fyq3' && level == 3);
 
   let html = '';
   criteriaList.forEach(c => {

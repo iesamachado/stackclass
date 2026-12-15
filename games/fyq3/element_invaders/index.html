@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Element Invaders — Física y Química 3º ESO · StackClass</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../../../img/favicon.svg">
+  <link rel="stylesheet" href="../../../css/common/design-system.css">
+  <link rel="stylesheet" href="../../../css/common/reset.css">
+  <link rel="stylesheet" href="../../../css/common/layout.css">
+  <link rel="stylesheet" href="../../../css/common/components.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="game-navbar">
+    <div class="game-navbar-brand">
+      <a href="../../../index.html" class="brand-link">🧪 StackClass · FyQ 3º ESO</a>
+      <span class="badge-pill">👾 Element Invaders</span>
+    </div>
+    <div class="game-navbar-actions">
+      <button id="btn-ref-table" class="btn btn-outline btn--sm" type="button">📖 Tabla rápida</button>
+      <button id="btn-mute" class="btn btn-outline btn--sm" type="button" title="Activar/silenciar sonido">🔊</button>
+      <a href="../../../index.html" class="btn btn-ghost btn--sm">← Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="ei-main">
+    <div class="ei-shell">
+
+      <!-- PANTALLA DE INICIO -->
+      <section id="start-screen" class="ei-card ei-start">
+        <div class="ei-hero-badge">FÍSICA Y QUÍMICA · 3º ESO · CE 3.1 / 3.2</div>
+        <h1 class="ei-title">👾 ELEMENT INVADERS</h1>
+        <p class="ei-subtitle">
+          Intercepta las cápsulas químicas que descienden sobre el laboratorio disparando al <strong>símbolo correcto</strong> según el objetivo del radar.
+        </p>
+
+        <div class="ei-modes-grid" role="radiogroup" aria-label="Modo de oleadas">
+          <label class="ei-mode-option is-selected">
+            <input type="radio" name="ei-mode" value="progressive" checked>
+            <span class="mode-icon">🚀</span>
+            <strong>Progresivo (Oleadas 1 → 4)</strong>
+            <small>Empieza por grupos principales y sube hasta metales de transición, geografía periódica y valencias.</small>
+          </label>
+          <label class="ei-mode-option">
+            <input type="radio" name="ei-mode" value="wave1">
+            <span class="mode-icon">🧪</span>
+            <strong>Oleada 1: Grupos principales</strong>
+            <small>Alcalinos, alcalinotérreos, halógenos, anfígenos y gases nobles (Nombre → Símbolo).</small>
+          </label>
+          <label class="ei-mode-option">
+            <input type="radio" name="ei-mode" value="wave2">
+            <span class="mode-icon">⚔️</span>
+            <strong>Oleada 2: Símbolos "trampa"</strong>
+            <small>Hierro (Fe), Plata (Ag), Oro (Au), Plomo (Pb), Mercurio (Hg), Estaño (Sn), Antimonio (Sb)…</small>
+          </label>
+          <label class="ei-mode-option">
+            <input type="radio" name="ei-mode" value="wave3">
+            <span class="mode-icon">🗺️</span>
+            <strong>Oleada 3 y 4: Pistas y Valencias</strong>
+            <small>Identifica elementos por familia, periodo, número atómico (Z) y estados de oxidación clave.</small>
+          </label>
+        </div>
+
+        <div class="ei-controls-tip">
+          <span>🖱️ <strong>Haz clic</strong> en la cápsula correcta</span>
+          <span>⌨️ Pulsa <strong>1–5</strong> o escribe el <strong>símbolo</strong> + Enter</span>
+          <span>🔥 Racha = <strong>multiplicador hasta x4</strong></span>
+        </div>
+
+        <div id="auth-warning" class="ei-auth-warn" style="display:none;">
+          ⚠️ Modo demostración local: inicia sesión en StackClass para guardar XP y medallas.
+        </div>
+
+        <div class="ei-start-actions">
+          <button id="btn-start" class="btn btn-primary ei-btn-launch" type="button">🚀 INICIAR DEFENSA</button>
+          <button id="btn-open-ref-start" class="btn btn-outline" type="button">📖 Repasar Tabla antes de jugar</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA DE JUEGO -->
+      <section id="game-screen" class="ei-game hidden">
+        <!-- HUD -->
+        <div class="ei-hud">
+          <div class="hud-box">
+            <span class="hud-label">PUNTOS</span>
+            <strong id="hud-score" class="hud-val">0</strong>
+          </div>
+          <div class="hud-box">
+            <span class="hud-label">OLEADA</span>
+            <strong id="hud-wave" class="hud-val hud-wave">1 · Principales</strong>
+          </div>
+          <div class="hud-box">
+            <span class="hud-label">RACHA</span>
+            <strong id="hud-combo" class="hud-val hud-combo">0 (x1)</strong>
+          </div>
+          <div class="hud-box">
+            <span class="hud-label">ESCUDOS</span>
+            <strong id="hud-lives" class="hud-val">❤️❤️❤️</strong>
+          </div>
+        </div>
+
+        <!-- RADAR OBJETIVO -->
+        <div class="ei-radar">
+          <div class="radar-meta">
+            <span id="radar-type" class="radar-type-pill">NOMBRE → SÍMBOLO</span>
+            <span id="radar-round" class="radar-round-pill">Objetivo #1</span>
+          </div>
+          <div id="radar-prompt" class="radar-prompt">Sodio</div>
+          <div id="radar-sub" class="radar-sub">Dispara a la cápsula con su símbolo químico</div>
+        </div>
+
+        <!-- CAMPO DE BATALLA -->
+        <div id="battlefield" class="ei-battlefield">
+          <div class="battlefield-grid" aria-hidden="true"></div>
+          <div id="laser-layer" class="laser-layer" aria-hidden="true"></div>
+          <div id="aliens-layer" class="aliens-layer"></div>
+          <div id="feedback-banner" class="feedback-banner hidden" aria-live="polite"></div>
+
+          <!-- Línea de peligro + Cañón -->
+          <div class="danger-line" aria-hidden="true">
+            <span>ZONA CRÍTICA DEL LABORATORIO</span>
+          </div>
+          <div class="turret-dock">
+            <div id="turret" class="turret" aria-hidden="true">⚛️</div>
+            <form id="symbol-fire-form" class="symbol-fire-form" autocomplete="off">
+              <input id="symbol-input" type="text" maxlength="3" placeholder="Escribe símbolo (ej. Na)…" aria-label="Escribe el símbolo químico y pulsa Enter">
+              <button type="submit" class="btn btn-primary btn--sm">⚡ Disparar</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANTALLA DE RESULTADOS -->
+      <section id="result-screen" class="ei-card ei-result hidden">
+        <div class="ei-hero-badge" id="result-badge">MISIÓN FINALIZADA</div>
+        <h2 id="result-title" class="ei-result-title">¡Buen trabajo, Cadete Químico!</h2>
+
+        <div class="ei-stats-row">
+          <div class="ei-stat-tile">
+            <span>Puntuación</span>
+            <strong id="res-score">0</strong>
+          </div>
+          <div class="ei-stat-tile">
+            <span>Aciertos</span>
+            <strong id="res-hits">0</strong>
+          </div>
+          <div class="ei-stat-tile">
+            <span>Precisión</span>
+            <strong id="res-acc">0%</strong>
+          </div>
+          <div class="ei-stat-tile">
+            <span>Mejor Racha</span>
+            <strong id="res-streak">0</strong>
+          </div>
+        </div>
+
+        <div id="res-save-status" class="res-save-status">Guardando resultado en StackClass…</div>
+
+        <div id="mistakes-box" class="mistakes-box hidden">
+          <h3>📋 Repaso de elementos fallados</h3>
+          <div id="mistakes-list" class="mistakes-list"></div>
+        </div>
+
+        <div class="ei-result-actions">
+          <button id="btn-restart" class="btn btn-primary" type="button">🔁 Jugar otra vez</button>
+          <a href="../../../index.html" class="btn btn-outline">🏠 Volver al Dashboard</a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL: TABLA PERIÓDICA DE REPASO RÁPIDO -->
+  <div id="ref-modal" class="ref-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ref-modal-title">
+    <div class="ref-modal-box">
+      <div class="ref-modal-header">
+        <h3 id="ref-modal-title">📖 Elementos y Valencias Clave (3º ESO)</h3>
+        <button id="btn-close-ref" class="btn btn-outline btn--sm" type="button">✕ Cerrar</button>
+      </div>
+      <div class="ref-modal-body">
+        <p class="ref-hint">Consulta rápida de símbolos, grupos y números de oxidación habituales en 3º ESO. Mientras miras esta tabla, la partida se pausa automáticamente.</p>
+        <div id="ref-table-grid" class="ref-table-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie de página unificado -->
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener noreferrer" class="footer-license-link">
+        <img src="../../../img/cc-by-nc-sa.svg" alt="CC BY-NC-SA 4.0" class="cc-logo-svg" width="80" height="20">
+        <span>CC BY-NC-SA 4.0</span>
+      </a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a href="../../../privacidad.html" class="footer-link">Privacidad y Condiciones de uso</a>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

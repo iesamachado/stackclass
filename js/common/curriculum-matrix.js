@@ -6,6 +6,8 @@
 import {
   TIC2_EVALUATION_DATA,
   CYR_EVALUATION_DATA,
+  FYQ3_EVALUATION_DATA,
+  EVALUATION_DATA,
   GAMES,
   TOPICS,
   DEFAULT_GAMES
@@ -14,6 +16,8 @@ import {
 import {
   TIC2_CLASSROOM_TASKS,
   CYR_CLASSROOM_TASKS,
+  FYQ3_CLASSROOM_TASKS,
+  CLASSROOM_TASKS_BY_SUBJECT,
   isGameTask
 } from './tasks.js';
 
@@ -130,6 +134,13 @@ export const GENERIC_CRITERIA_MAPPING = {
     },
     '2': {},
     '3': {}
+  },
+  fyq3: {
+    '3': {
+      'game:element_invaders': ['3.1', '3.2'],
+      'game:valenclash':       ['1.2', '3.2'],
+      'game:chemdetector':     ['3.2', '3.3']
+    }
   }
 };
 
@@ -137,9 +148,9 @@ export const GENERIC_CRITERIA_MAPPING = {
 //  2. GET CRITERIOS DE EVALUACIÓN
 // ──────────────────────────────────────────────────────────────────────
 export function getCurriculumCriteria(subjectId = 'cyr', level = '1') {
-  const normSubject = subjectId === 'tic2' ? 'tic2' : 'cyr';
-  const normLevel = normSubject === 'tic2' ? '2' : String(level || '1');
-  const data = normSubject === 'tic2' ? TIC2_EVALUATION_DATA : CYR_EVALUATION_DATA;
+  const normSubject = EVALUATION_DATA[subjectId] ? subjectId : 'cyr';
+  const normLevel = normSubject === 'tic2' ? '2' : (normSubject === 'fyq3' ? '3' : String(level || '1'));
+  const data = EVALUATION_DATA[normSubject] || CYR_EVALUATION_DATA;
   return data[normLevel] || data[Object.keys(data)[0]] || [];
 }
 
@@ -147,7 +158,7 @@ export function getCurriculumCriteria(subjectId = 'cyr', level = '1') {
 //  3. GET CATÁLOGO DE ACTIVIDADES
 // ──────────────────────────────────────────────────────────────────────
 export function getCurriculumActivities(subjectId = 'cyr', level = '1') {
-  const normSubject = subjectId === 'tic2' ? 'tic2' : 'cyr';
+  const normSubject = EVALUATION_DATA[subjectId] ? subjectId : 'cyr';
   const activities = [];
 
   // A) Minijuegos
@@ -182,7 +193,7 @@ export function getCurriculumActivities(subjectId = 'cyr', level = '1') {
   });
 
   // C) Tareas offline
-  const rawTasks = normSubject === 'tic2' ? TIC2_CLASSROOM_TASKS : CYR_CLASSROOM_TASKS;
+  const rawTasks = CLASSROOM_TASKS_BY_SUBJECT[normSubject] || [];
   const tasks = rawTasks.filter(t => !isGameTask(t));
   tasks.forEach(t => {
     activities.push({
@@ -204,8 +215,8 @@ export function getCurriculumActivities(subjectId = 'cyr', level = '1') {
 //  4. RESOLUCIÓN DE MAPEO EFECTIVO (GENÉRICO + SOBREESCRITURAS DE CLASE)
 // ──────────────────────────────────────────────────────────────────────
 export function getEffectiveCriteriaMapping(subjectId = 'cyr', level = '1', classOverrides = null) {
-  const normSubject = subjectId === 'tic2' ? 'tic2' : 'cyr';
-  const normLevel = normSubject === 'tic2' ? '2' : String(level || '1');
+  const normSubject = EVALUATION_DATA[subjectId] ? subjectId : 'cyr';
+  const normLevel = normSubject === 'tic2' ? '2' : (normSubject === 'fyq3' ? '3' : String(level || '1'));
 
   const generic = (GENERIC_CRITERIA_MAPPING[normSubject] && GENERIC_CRITERIA_MAPPING[normSubject][normLevel]) || {};
   const effective = { ...generic };

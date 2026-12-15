@@ -26,6 +26,41 @@ export const DEFAULT_CYR_GUILDS = [
   { id: 'terminator', subject_id: 'cyr', name: 'La Orden Terminator', icon: '💀', color: '#607d8b', image: 'img/gremios/terminator.png', desc: 'Imparables, determinados y forjados en acero. Como el T-800, no conocen el abandono.' }
 ];
 
+export const DEFAULT_FYQ3_GUILDS = [
+  { id: 'curie', subject_id: 'fyq3', name: 'El Laboratorio de Curie', icon: '⚛️', color: '#10b981', image: 'img/gremios/fyq3/curie.svg', desc: 'Inspirados en Marie Curie, doble Premio Nobel. Rigurosos, incansables y pioneros en desvelar los secretos del átomo.' },
+  { id: 'mendeleev', subject_id: 'fyq3', name: 'La Tabla de Mendeléyev', icon: '🧪', color: '#0ea5e9', image: 'img/gremios/fyq3/mendeleev.svg', desc: 'Seguidores de Dmitri Mendeléyev. Ven patrones donde otros solo ven caos y dominan cada casilla de la tabla periódica.' },
+  { id: 'lavoisier', subject_id: 'fyq3', name: 'La Fragua de Lavoisier', icon: '⚗️', color: '#8b5cf6', image: 'img/gremios/fyq3/lavoisier.svg', desc: 'Herederos de Antoine y Marie-Anne Lavoisier. Nada se crea ni se destruye, todo se transforma y se formula con precisión.' },
+  { id: 'newton', subject_id: 'fyq3', name: 'La Orden de Newton', icon: '🔺', color: '#f59e0b', image: 'img/gremios/fyq3/newton.svg', desc: 'Discípulos de Isaac Newton. Observadores de las fuerzas, la luz y las leyes que gobiernan el universo.' }
+];
+
+export const DEFAULT_FYQ3_MEDALS = [
+  { id: 'primer_experimento', subject_id: 'fyq3', name: 'Primer Experimento', desc: 'Completa tu primera partida a cualquier juego de Física y Química.', description: 'Completa tu primera partida a cualquier juego de Física y Química.', icon: '🧪', xp_value: 50, public: true },
+  { id: 'novato', subject_id: 'fyq3', name: 'Aprendiz de Alquimista', desc: 'Alcanza los 500 Puntos de Experiencia.', description: 'Alcanza los 500 Puntos de Experiencia.', icon: '🌱', xp_value: 100, public: true },
+  { id: 'aprendiz', subject_id: 'fyq3', name: 'Técnico de Laboratorio', desc: 'Alcanza los 2.000 Puntos de Experiencia.', description: 'Alcanza los 2.000 Puntos de Experiencia.', icon: '🔬', xp_value: 200, public: true },
+  { id: 'veterano', subject_id: 'fyq3', name: 'Químico Veterano', desc: 'Alcanza los 5.000 Puntos de Experiencia.', description: 'Alcanza los 5.000 Puntos de Experiencia.', icon: '⚗️', xp_value: 500, public: true },
+  { id: 'maestro_xp', subject_id: 'fyq3', name: 'Maestro de la Tabla', desc: 'Alcanza los 15.000 Puntos de Experiencia.', description: 'Alcanza los 15.000 Puntos de Experiencia.', icon: '⚛️', xp_value: 1000, public: true },
+  { id: 'leyenda', subject_id: 'fyq3', name: 'Premio Nobel', desc: 'Alcanza los 30.000 Puntos de Experiencia.', description: 'Alcanza los 30.000 Puntos de Experiencia.', icon: '👑', xp_value: 1500, public: true },
+  { id: 'perfeccionista', subject_id: 'fyq3', name: 'Fórmula Exacta', desc: 'Termina un minijuego sin fallos o saca un 10 en un test.', description: 'Termina un minijuego sin fallos o saca un 10 en un test.', icon: '✨', xp_value: 150, public: true },
+  { id: 'madrugador', subject_id: 'fyq3', name: 'El Madrugador', desc: 'Completa una actividad entre las 7:00 y las 8:59 AM.', description: 'Completa una actividad entre las 7:00 y las 8:59 AM.', icon: '🌅', xp_value: 50, public: true },
+  { id: 'repaso_nocturno', subject_id: 'fyq3', name: 'Repaso Vespertino', desc: 'Completa una actividad entre las 20:00 y las 22:00 h.', description: 'Completa una actividad entre las 20:00 y las 22:00 h.', icon: '🌆', xp_value: 50, public: true },
+  { id: 'finde', subject_id: 'fyq3', name: 'Sin Descanso', desc: 'Realiza una actividad durante el fin de semana.', description: 'Realiza una actividad durante el fin de semana.', icon: '🏖️', xp_value: 50, public: true },
+  // Medallas Element Invaders
+  { id: 'ei_recluta', subject_id: 'fyq3', name: 'Recluta Periódico', desc: 'Completa tu primera partida de Element Invaders.', description: 'Completa tu primera partida de Element Invaders.', icon: '👾', xp_value: 50, public: true },
+  { id: 'ei_francotirador', subject_id: 'fyq3', name: 'Francotirador Químico', desc: 'Consigue una racha de 10 aciertos seguidos en Element Invaders.', description: 'Consigue una racha de 10 aciertos seguidos en Element Invaders.', icon: '🎯', xp_value: 120, public: true },
+  { id: 'ei_oleada_4', subject_id: 'fyq3', name: 'Cazador de Valencias', desc: 'Alcanza la Oleada 4 (Estados de Oxidación) en Element Invaders.', description: 'Alcanza la Oleada 4 (Estados de Oxidación) en Element Invaders.', icon: '🚀', xp_value: 150, public: true },
+  { id: 'ei_maestro_simbolos', subject_id: 'fyq3', name: 'Maestro de Símbolos', desc: 'Supera los 500 puntos en Element Invaders.', description: 'Supera los 500 puntos en Element Invaders.', icon: '⚛️', xp_value: 250, public: true },
+  // Medallas ValenClash
+  { id: 'vc_chispazo', subject_id: 'fyq3', name: 'Primer Chispazo', desc: 'Sintetiza tu primer compuesto neutro en ValenClash.', description: 'Sintetiza tu primer compuesto neutro en ValenClash.', icon: '⚡', xp_value: 50, public: true },
+  { id: 'vc_simplificador', subject_id: 'fyq3', name: 'Simplificador Experto', desc: 'Sintetiza al menos 4 compuestos simplificados (ej. CaO, PbO₂) en una partida de ValenClash.', description: 'Sintetiza al menos 4 compuestos simplificados (ej. CaO, PbO₂) en una partida de ValenClash.', icon: '➗', xp_value: 150, public: true },
+  { id: 'vc_multivalencia', subject_id: 'fyq3', name: 'Domador de Transición', desc: 'Usa dos estados de oxidación distintos de un mismo metal multivalente en ValenClash.', description: 'Usa dos estados de oxidación distintos de un mismo metal multivalente en ValenClash.', icon: '🧲', xp_value: 150, public: true },
+  { id: 'vc_maestro_cargas', subject_id: 'fyq3', name: 'Maestro de Cargas', desc: 'Supera los 500 puntos en ValenClash.', description: 'Supera los 500 puntos en ValenClash.', icon: '🏆', xp_value: 250, public: true },
+  // Medallas ChemDetector
+  { id: 'cd_inspector', subject_id: 'fyq3', name: 'Inspector Junior', desc: 'Completa tu primer turno de inspección en ChemDetector.', description: 'Completa tu primer turno de inspección en ChemDetector.', icon: '🕵️', xp_value: 50, public: true },
+  { id: 'cd_ojo_clinico', subject_id: 'fyq3', name: 'Ojo Clínico IUPAC', desc: 'Encadena 8 inspecciones perfectas seguidas en ChemDetector.', description: 'Encadena 8 inspecciones perfectas seguidas en ChemDetector.', icon: '🔍', xp_value: 150, public: true },
+  { id: 'cd_cero_fugas', subject_id: 'fyq3', name: 'Cero Fugas', desc: 'Completa un turno de 15 frascos en ChemDetector sin ningún fallo.', description: 'Completa un turno de 15 frascos en ChemDetector sin ningún fallo.', icon: '🛡️', xp_value: 250, public: true },
+  { id: 'cd_jefe_seguridad', subject_id: 'fyq3', name: 'Jefe de Seguridad Química', desc: 'Supera los 500 puntos en ChemDetector.', description: 'Supera los 500 puntos en ChemDetector.', icon: '🚨', xp_value: 250, public: true }
+];
+
 export const DEFAULT_POKEBLOCKLY_MEDALS = [
   { id: 'pokeblockly_roca',     subject_id: 'cyr', name: 'Medalla Roca',     desc: 'Completa la Zona 1: Secuencias básicas en PokéCode (Niveles 1–5).',     description: 'Completa la Zona 1: Secuencias básicas en PokéCode (Niveles 1–5).',     icon: '🪨', xp_value: 50,  public: true },
   { id: 'pokeblockly_cascada',  subject_id: 'cyr', name: 'Medalla Cascada',  desc: 'Completa la Zona 2: Bucles Repetir en PokéCode (Niveles 6–10).',        description: 'Completa la Zona 2: Bucles Repetir en PokéCode (Niveles 6–10).',        icon: '💧', xp_value: 75,  public: true },
@@ -81,13 +116,15 @@ const DEFAULT_BLOCKLY_MEDALS = [...DEFAULT_POKEBLOCKLY_MEDALS, ...DEFAULT_CRAFTB
 
 export const LEAGUES = [];
 export const GAME_XP_CONFIG = {};
-export const MEDALS_CATALOG = [...DEFAULT_BLOCKLY_MEDALS];
+export const MEDALS_CATALOG = [...DEFAULT_BLOCKLY_MEDALS, ...DEFAULT_FYQ3_MEDALS];
 export const TIC2_MEDALS_CATALOG = [];
 export const CYR_MEDALS_CATALOG = [...DEFAULT_BLOCKLY_MEDALS];
-export const MEDAL_XP = Object.fromEntries(DEFAULT_BLOCKLY_MEDALS.map(m => [m.id, m.xp_value]));
-export const GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS, ...DEFAULT_CYR_GUILDS];
+export const FYQ3_MEDALS_CATALOG = [...DEFAULT_FYQ3_MEDALS];
+export const MEDAL_XP = Object.fromEntries([...DEFAULT_BLOCKLY_MEDALS, ...DEFAULT_FYQ3_MEDALS].map(m => [m.id, m.xp_value]));
+export const GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS, ...DEFAULT_CYR_GUILDS, ...DEFAULT_FYQ3_GUILDS];
 export const TIC2_GUILDS_CATALOG = [...DEFAULT_TIC2_GUILDS];
 export const CYR_GUILDS_CATALOG = [...DEFAULT_CYR_GUILDS];
+export const FYQ3_GUILDS_CATALOG = [...DEFAULT_FYQ3_GUILDS];
 
 let _initPromise = null;
 
@@ -145,6 +182,15 @@ export async function loadGameXPConfigs() {
   if (!GAME_XP_CONFIG['robloxblockly']) {
     GAME_XP_CONFIG['robloxblockly'] = { maxRef: 1000, base: 120 };
   }
+  if (!GAME_XP_CONFIG['element_invaders']) {
+    GAME_XP_CONFIG['element_invaders'] = { maxRef: 500, base: 90 };
+  }
+  if (!GAME_XP_CONFIG['valenclash']) {
+    GAME_XP_CONFIG['valenclash'] = { maxRef: 500, base: 95 };
+  }
+  if (!GAME_XP_CONFIG['chemdetector']) {
+    GAME_XP_CONFIG['chemdetector'] = { maxRef: 500, base: 95 };
+  }
   if (!GAME_XP_CONFIG['default']) {
     GAME_XP_CONFIG['default'] = { maxRef: 100, base: 70 };
   }
@@ -159,6 +205,7 @@ export async function loadMedals(subjectId = null) {
         MEDALS_CATALOG.length = 0;
         TIC2_MEDALS_CATALOG.length = 0;
         CYR_MEDALS_CATALOG.length = 0;
+        FYQ3_MEDALS_CATALOG.length = 0;
         for (const k of Object.keys(MEDAL_XP)) delete MEDAL_XP[k];
 
         list.forEach(m => {
@@ -175,6 +222,7 @@ export async function loadMedals(subjectId = null) {
           MEDALS_CATALOG.push(item);
           if (m.subject_id === 'tic2') TIC2_MEDALS_CATALOG.push(item);
           if (m.subject_id === 'cyr') CYR_MEDALS_CATALOG.push(item);
+          if (m.subject_id === 'fyq3') FYQ3_MEDALS_CATALOG.push(item);
           if (m.xp_value !== undefined && m.xp_value !== null) {
             MEDAL_XP[m.id] = Number(m.xp_value) || 0;
           }
@@ -182,10 +230,19 @@ export async function loadMedals(subjectId = null) {
 
         // Asegurar medallas de PokéCode y CraftCode si aún no se ha ejecutado el seed SQL en Supabase
         DEFAULT_BLOCKLY_MEDALS.forEach(pm => {
-          if (!MEDALS_CATALOG.some(m => m.id === pm.id)) {
+          if (!MEDALS_CATALOG.some(m => m.id === pm.id && m.subject_id === pm.subject_id)) {
             MEDALS_CATALOG.push(pm);
             CYR_MEDALS_CATALOG.push(pm);
             MEDAL_XP[pm.id] = pm.xp_value;
+          }
+        });
+
+        // Asegurar medallas base de FyQ3 si aún no se ha ejecutado el seed SQL en Supabase
+        DEFAULT_FYQ3_MEDALS.forEach(fm => {
+          if (!MEDALS_CATALOG.some(m => m.id === fm.id && m.subject_id === fm.subject_id)) {
+            MEDALS_CATALOG.push(fm);
+            FYQ3_MEDALS_CATALOG.push(fm);
+            if (MEDAL_XP[fm.id] === undefined) MEDAL_XP[fm.id] = fm.xp_value;
           }
         });
 
@@ -217,13 +274,19 @@ export async function loadGuilds(subjectId = null) {
         GUILDS_CATALOG.length = 0;
         TIC2_GUILDS_CATALOG.length = 0;
         CYR_GUILDS_CATALOG.length = 0;
+        FYQ3_GUILDS_CATALOG.length = 0;
         list.forEach(g => {
+          const defaultImg = g.subject_id === 'tic2'
+            ? `img/${g.id}.png`
+            : g.subject_id === 'fyq3'
+              ? `img/gremios/fyq3/${g.id}.svg`
+              : `img/gremios/${g.id}.png`;
           const item = {
             id: g.id,
             subject_id: g.subject_id,
             name: g.name,
             icon: g.icon,
-            image: g.image_url || g.image || (g.subject_id === 'tic2' ? `img/${g.id}.png` : `img/gremios/${g.id}.png`),
+            image: g.image_url || g.image || defaultImg,
             color: g.color,
             desc: g.description,
             description: g.description
@@ -231,22 +294,40 @@ export async function loadGuilds(subjectId = null) {
           GUILDS_CATALOG.push(item);
           if (g.subject_id === 'tic2') TIC2_GUILDS_CATALOG.push(item);
           if (g.subject_id === 'cyr') CYR_GUILDS_CATALOG.push(item);
+          if (g.subject_id === 'fyq3') FYQ3_GUILDS_CATALOG.push(item);
         });
+        // Fallback local de gremios FyQ3 si aún no se ha ejecutado el seed SQL
+        if (FYQ3_GUILDS_CATALOG.length === 0) {
+          DEFAULT_FYQ3_GUILDS.forEach(fg => {
+            FYQ3_GUILDS_CATALOG.push(fg);
+            GUILDS_CATALOG.push(fg);
+          });
+        }
         return GUILDS_CATALOG;
       } else {
-        const mapped = list.map(g => ({
-          id: g.id,
-          subject_id: g.subject_id,
-          name: g.name,
-          icon: g.icon,
-          image: g.image_url || g.image || (g.subject_id === 'tic2' ? `img/${g.id}.png` : `img/gremios/${g.id}.png`),
-          color: g.color,
-          desc: g.description,
-          description: g.description
-        }));
+        const mapped = list.map(g => {
+          const defaultImg = g.subject_id === 'tic2'
+            ? `img/${g.id}.png`
+            : g.subject_id === 'fyq3'
+              ? `img/gremios/fyq3/${g.id}.svg`
+              : `img/gremios/${g.id}.png`;
+          return {
+            id: g.id,
+            subject_id: g.subject_id,
+            name: g.name,
+            icon: g.icon,
+            image: g.image_url || g.image || defaultImg,
+            color: g.color,
+            desc: g.description,
+            description: g.description
+          };
+        });
         if (String(subjectId).toLowerCase().includes('tic')) {
           TIC2_GUILDS_CATALOG.length = 0;
           TIC2_GUILDS_CATALOG.push(...mapped);
+        } else if (String(subjectId).toLowerCase().includes('fyq')) {
+          FYQ3_GUILDS_CATALOG.length = 0;
+          FYQ3_GUILDS_CATALOG.push(...mapped);
         } else {
           CYR_GUILDS_CATALOG.length = 0;
           CYR_GUILDS_CATALOG.push(...mapped);
@@ -350,6 +431,9 @@ export function getGuildsForSubject(subjectId) {
   if (sub.includes('tic')) {
     return TIC2_GUILDS_CATALOG.length > 0 ? TIC2_GUILDS_CATALOG : GUILDS_CATALOG.filter(g => g.subject_id === 'tic2');
   }
+  if (sub.includes('fyq')) {
+    return FYQ3_GUILDS_CATALOG.length > 0 ? FYQ3_GUILDS_CATALOG : DEFAULT_FYQ3_GUILDS;
+  }
   return CYR_GUILDS_CATALOG.length > 0 ? CYR_GUILDS_CATALOG : GUILDS_CATALOG.filter(g => g.subject_id === 'cyr');
 }
 
@@ -360,6 +444,9 @@ export function getMedalsForSubject(subjectId) {
   const sub = String(subjectId || '').toLowerCase();
   if (sub.includes('tic')) {
     return TIC2_MEDALS_CATALOG.length > 0 ? TIC2_MEDALS_CATALOG : MEDALS_CATALOG.filter(m => m.subject_id === 'tic2');
+  }
+  if (sub.includes('fyq')) {
+    return FYQ3_MEDALS_CATALOG.length > 0 ? FYQ3_MEDALS_CATALOG : DEFAULT_FYQ3_MEDALS;
   }
   return CYR_MEDALS_CATALOG.length > 0 ? CYR_MEDALS_CATALOG : MEDALS_CATALOG.filter(m => m.subject_id === 'cyr');
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="60" fill="#e0f2fe"/>
+  <rect x="24" y="24" width="72" height="72" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="5"/>
+  <text x="34" y="42" font-family="monospace" font-size="14" font-weight="bold" fill="#0369a1">101</text>
+  <text x="60" y="74" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="900" fill="#0c4a6e">Md</text>
+  <text x="60" y="90" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#0284c7">MENDELÉYEV</text>
+</svg>

@@ -288,6 +288,32 @@ export const GAMES = {
     icon: '🟦', type: 'programming',
     gamePath: 'games/cyr/robloxblockly/index.html',
     color: '#00a2ff', colorDark: '#0074bd'
+  },
+
+  // ── FyQ 3º ESO ───────────────────────────────────────────────────
+  element_invaders: {
+    id: 'element_invaders', subjectId: 'fyq3',
+    name: 'Element Invaders',
+    description: 'Arcade de tabla periódica: dispara al símbolo químico correcto en 4 oleadas progresivas.',
+    icon: '👾', type: 'arcade',
+    gamePath: 'games/fyq3/element_invaders/index.html',
+    color: '#10b981', colorDark: '#047857'
+  },
+  valenclash: {
+    id: 'valenclash', subjectId: 'fyq3',
+    name: 'ValenClash',
+    description: 'Duelo táctico de cartas iónicas: equilibra cationes y aniones a carga 0 y simplifica subíndices.',
+    icon: '⚡', type: 'puzzle',
+    gamePath: 'games/fyq3/valenclash/index.html',
+    color: '#f59e0b', colorDark: '#b45309'
+  },
+  chemdetector: {
+    id: 'chemdetector', subjectId: 'fyq3',
+    name: 'ChemDetector',
+    description: 'Inspector de laboratorio IUPAC: aprueba frascos válidos o detecta fallos de orden, simplificación y valencia.',
+    icon: '🚨', type: 'simulation',
+    gamePath: 'games/fyq3/chemdetector/index.html',
+    color: '#ef4444', colorDark: '#b91c1c'
   }
 };
 
@@ -295,7 +321,8 @@ export const GAMES = {
 export const DEFAULT_GAMES = {
   tic2: ['kanban_hero', 'cc_trivial', 'cert_arcade', 'databreach', 'hex_invaders'],
   cyr:  ['trivial', 'appflow', 'arenabots', 'asimov', 'cybersmith',
-         'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly', 'craftblockly', 'robloxblockly']
+         'helados', 'mecanoclass', 'moon', 'netdefender', 'rompecodigos', 'pokeblockly', 'craftblockly', 'robloxblockly'],
+  fyq3: ['element_invaders', 'valenclash', 'chemdetector']
 };
 
 // ──────────────────────────────────────────────────────────────────────
@@ -322,7 +349,12 @@ export const GAMES_CRITERIA_MAPPING = {
   rompecodigos:  { '1º ESO': 'CYR.6.1 / CYR.6.4 (Criptografía y conductas seguras)' },
   pokeblockly:   { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos y programación por bloques)' },
   craftblockly:  { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos avanzados y programación por bloques)' },
-  robloxblockly: { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos expertos: variables, lógica booleana y recursión)' }
+  robloxblockly: { '1º ESO': 'CYR.1.3 / CYR.2.1 (Algoritmos expertos: variables, lógica booleana y recursión)' },
+
+  // FyQ 3º ESO
+  element_invaders: { '3º ESO': 'FYQ.3.1 / FYQ.3.2 (Tabla periódica, símbolos y estados de oxidación)' },
+  valenclash:       { '3º ESO': 'FYQ.1.2 / FYQ.3.2 (Equilibrio de cargas, valencias y simplificación IUPAC)' },
+  chemdetector:     { '3º ESO': 'FYQ.3.2 / FYQ.3.3 (Formulación IUPAC y control de calidad en laboratorio)' }
 };
 
 export const TIC2_EVALUATION_DATA = {
@@ -395,9 +427,30 @@ export const CYR_EVALUATION_DATA = {
   ]
 };
 
+export const FYQ3_EVALUATION_DATA = {
+  3: [
+    { crit: '1.1', text: 'Identificar, comprender y explicar los fenómenos fisicoquímicos cotidianos más relevantes a partir de los principios, teorías y leyes científicas adecuadas, expresándolos de manera argumentada.', block: 'A/B. Fenómenos fisicoquímicos y la materia', current: '-', prop: 'Propuestas de formulación y tabla periódica' },
+    { crit: '1.2', text: 'Resolver los problemas fisicoquímicos planteados utilizando las leyes y teorías científicas adecuadas, razonando los procedimientos utilizados y expresando los resultados con corrección.', block: 'B/C. La materia y el cambio químico', current: 'ValenClash', prop: 'ChemForge' },
+    { crit: '1.3', text: 'Reconocer y describir en el entorno inmediato situaciones problemáticas reales de índole científica y emprender iniciativas en las que la ciencia puede contribuir a su solución.', block: 'D/E. Interacción y energía', current: '-', prop: '-' },
+    { crit: '2.1', text: 'Emplear las metodologías propias de la ciencia en la identificación y descripción de fenómenos a partir de cuestiones a las que se pueda dar respuesta a través de la indagación.', block: 'A. Las destrezas científicas básicas', current: '-', prop: '-' },
+    { crit: '2.2', text: 'Seleccionar, de acuerdo con la naturaleza de las cuestiones que se traten, la mejor manera de comprobar o refutar las hipótesis formuladas.', block: 'A. Las destrezas científicas básicas', current: '-', prop: '-' },
+    { crit: '2.3', text: 'Aplicar las leyes y teorías científicas conocidas al formular cuestiones e hipótesis, siendo coherente con el conocimiento científico existente y diseñando procedimientos experimentales.', block: 'A. Las destrezas científicas básicas', current: '-', prop: '-' },
+    { crit: '3.1', text: 'Emplear datos en diferentes formatos para interpretar y comunicar información relativa a un proceso fisicoquímico concreto, relacionando la información con el lenguaje científico adecuado.', block: 'B. Tabla periódica y lenguaje químico', current: 'Element Invaders', prop: 'Mapa Periódico' },
+    { crit: '3.2', text: 'Utilizar adecuadamente las reglas básicas de la física y la química, incluyendo el uso correcto de las unidades de medida, las herramientas matemáticas y las reglas de nomenclatura y formulación de la IUPAC.', block: 'B. Formulación y nomenclatura IUPAC', current: 'Element Invaders, ValenClash, ChemDetector', prop: 'ChemForge, Nomenclator' },
+    { crit: '3.3', text: 'Poner en práctica las normas de uso de los espacios específicos de la ciencia, como el laboratorio de física y química, asegurando la salud propia y colectiva y el cuidado del medioambiente.', block: 'A. Seguridad en el laboratorio', current: 'ChemDetector', prop: '-' },
+    { crit: '4.1', text: 'Utilizar recursos variados, tradicionales y digitales, mejorando el aprendizaje autónomo y la interacción con otros miembros de la comunidad educativa.', block: 'A. Competencia digital científica', current: '-', prop: 'Juegos interactivos StackClass' },
+    { crit: '4.2', text: 'Trabajar de forma adecuada con medios variados, tradicionales y digitales, en la consulta de información y la creación de contenidos científicos.', block: 'A. Competencia digital científica', current: '-', prop: '-' },
+    { crit: '5.1', text: 'Establecer interacciones constructivas y coeducativas, emprendiendo actividades de cooperación como forma de construir un medio de trabajo eficiente en la ciencia.', block: 'A. Trabajo colaborativo en ciencia', current: '-', prop: 'Duelos de gremios y modo en vivo' },
+    { crit: '5.2', text: 'Emprender, de forma guiada y de acuerdo a la metodología adecuada, proyectos científicos que involucren al alumnado en la mejora de la sociedad.', block: 'A. Proyectos científicos', current: '-', prop: '-' },
+    { crit: '6.1', text: 'Reconocer y valorar, a través del análisis histórico de los avances científicos logrados por hombres y mujeres de ciencia, que la ciencia es un proceso en permanente construcción.', block: 'B. Historia de la Tabla Periódica', current: '-', prop: 'Mapa Periódico' },
+    { crit: '6.2', text: 'Detectar en el entorno las necesidades tecnológicas, ambientales, económicas y sociales más importantes que demanda la sociedad, entendiendo la capacidad de la ciencia para darles solución.', block: 'C/E. Ciencia, tecnología y sociedad', current: '-', prop: '-' }
+  ]
+};
+
 export const EVALUATION_DATA = {
   tic2: TIC2_EVALUATION_DATA,
-  cyr: CYR_EVALUATION_DATA
+  cyr: CYR_EVALUATION_DATA,
+  fyq3: FYQ3_EVALUATION_DATA
 };
 
 export const TOPICS = {
@@ -443,6 +496,17 @@ export const COURSES = {
     colorDark: '#005177',
     description: 'Desarrollo web, ciberseguridad, programación, bases de datos y metodologías ágiles.',
     levels: ['2º Bachillerato']
+  },
+  fyq3: {
+    id: 'fyq3',
+    name: 'Física y Química',
+    shortName: 'FyQ',
+    level: '3º ESO',
+    icon: '🧪',
+    color: '#10b981',
+    colorDark: '#059669',
+    description: 'La materia, tabla periódica, formulación inorgánica IUPAC, reacciones químicas, fuerzas y energía para 3º de ESO.',
+    levels: ['3º ESO']
   }
 };
 

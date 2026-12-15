@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>ValenClash — Duelo de Cargas · StackClass FyQ 3º ESO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../../../img/favicon.svg">
+  <link rel="stylesheet" href="../../../css/common/design-system.css">
+  <link rel="stylesheet" href="../../../css/common/reset.css">
+  <link rel="stylesheet" href="../../../css/common/layout.css">
+  <link rel="stylesheet" href="../../../css/common/components.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="game-navbar">
+    <div class="game-navbar-brand">
+      <a href="../../../index.html" class="brand-link">🧪 StackClass · FyQ 3º ESO</a>
+      <span class="badge-pill">⚡ ValenClash</span>
+    </div>
+    <div class="game-navbar-actions">
+      <button id="btn-help" class="btn btn-outline btn--sm" type="button">📖 Reglas de Carga</button>
+      <button id="btn-mute" class="btn btn-outline btn--sm" type="button" title="Activar/silenciar sonido">🔊</button>
+      <a href="../../../index.html" class="btn btn-ghost btn--sm">← Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="vc-main">
+    <div class="vc-shell">
+
+      <!-- PANTALLA DE INICIO -->
+      <section id="start-screen" class="vc-card vc-start">
+        <div class="vc-hero-badge">FÍSICA Y QUÍMICA · 3º ESO · VALENCIAS Y SIMPLIFICACIÓN</div>
+        <h1 class="vc-title">⚡ VALENCLASH</h1>
+        <p class="vc-subtitle">
+          Combina cartas de <strong>cationes (+)</strong> y <strong>aniones (−)</strong>, ajusta sus subíndices hasta equilibrar la carga total a <strong>0</strong> y recuerda siempre <strong>simplificar</strong> (ej. <code>CaO</code>, nunca <code>Ca₂O₂</code>).
+        </p>
+
+        <div class="vc-modes">
+          <label class="vc-mode-card is-selected">
+            <input type="radio" name="vc-mode" value="standard" checked>
+            <span class="vc-mode-ico">🎯</span>
+            <strong>Duelo Estándar (12 síntesis)</strong>
+            <small>Progresa de valencias simples (+1/−1) hasta +3/+4 y metales multivalentes con misiones bonus x2.</small>
+          </label>
+          <label class="vc-mode-card">
+            <input type="radio" name="vc-mode" value="endless">
+            <span class="vc-mode-ico">🔥</span>
+            <strong>Modo Reactor Infinito</strong>
+            <small>3 escudos de estabilidad. Sintetiza tantos compuestos neutros como puedas sin cometer fallos.</small>
+          </label>
+        </div>
+
+        <div class="vc-quick-rules">
+          <div><strong>1.</strong> Elige 1 carta azul (<strong>Catión +</strong>) y 1 carta roja (<strong>Anión −</strong>).</div>
+          <div><strong>2.</strong> Ajusta los subíndices hasta que <strong>carga (+) + carga (−) = 0</strong>.</div>
+          <div><strong>3.</strong> ¡Simplifica siempre! Si ambos subíndices son divisibles (ej. <code>Pb₂O₄</code>), divídelos (<code>PbO₂</code>).</div>
+        </div>
+
+        <div id="auth-warning" class="vc-auth-warn" style="display:none;">
+          ⚠️ Modo demostración local: inicia sesión en StackClass para guardar XP y medallas.
+        </div>
+
+        <button id="btn-start" class="btn btn-primary vc-btn-start" type="button">⚡ EMPEZAR DUELO DE CARGAS</button>
+      </section>
+
+      <!-- PANTALLA DE JUEGO -->
+      <section id="game-screen" class="vc-game hidden">
+
+        <!-- HUD -->
+        <div class="vc-hud">
+          <div class="vc-hud-box">
+            <span>PUNTOS</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="vc-hud-box">
+            <span>SÍNTESIS</span>
+            <strong id="hud-progress">0 / 12</strong>
+          </div>
+          <div class="vc-hud-box">
+            <span>RACHA</span>
+            <strong id="hud-streak" class="val-amber">0 🔥</strong>
+          </div>
+          <div class="vc-hud-box">
+            <span>ESCUDOS</span>
+            <strong id="hud-shields">🛡️🛡️🛡️</strong>
+          </div>
+        </div>
+
+        <!-- MISIÓN BONUS -->
+        <div id="mission-bar" class="vc-mission-bar">
+          <span class="mission-pill">🎯 MISIÓN BONUS x2</span>
+          <span id="mission-text">Sintetiza un compuesto que requiera simplificación de subíndices.</span>
+        </div>
+
+        <!-- MESA DE CARTAS -->
+        <div class="vc-board">
+          <div class="vc-column">
+            <div class="vc-col-header vc-col-cat">
+              <span>⚡ CATIONES (+)</span>
+              <small>Elige uno</small>
+            </div>
+            <div id="cations-hand" class="vc-hand"></div>
+          </div>
+
+          <div class="vc-column">
+            <div class="vc-col-header vc-col-an">
+              <span>💥 ANIONES (−)</span>
+              <small>Elige uno</small>
+            </div>
+            <div id="anions-hand" class="vc-hand"></div>
+          </div>
+        </div>
+
+        <!-- CÁMARA DE EQUILIBRIO -->
+        <div class="vc-chamber">
+          <div class="vc-chamber-top">
+            <div class="vc-slot" id="slot-cation">
+              <span class="slot-label">Catión (+)</span>
+              <div class="slot-ion" id="chosen-cat-ion">?</div>
+              <div class="slot-stepper">
+                <button type="button" class="step-btn" id="cat-minus" aria-label="Restar subíndice catión">−</button>
+                <span class="step-val" id="cat-sub">1</span>
+                <button type="button" class="step-btn" id="cat-plus" aria-label="Sumar subíndice catión">+</button>
+              </div>
+              <div class="slot-calc" id="cat-calc">0</div>
+            </div>
+
+            <div class="vc-formula-center">
+              <div class="formula-preview-label">FÓRMULA EN CÁMARA</div>
+              <div id="formula-preview" class="formula-preview">—</div>
+              <div id="charge-meter" class="charge-meter">
+                <span>Selecciona un catión y un anión</span>
+              </div>
+              <div class="chamber-actions">
+                <button id="btn-synthesize" class="btn btn-primary vc-btn-synth" type="button" disabled>⚡ SINTETIZAR</button>
+                <button id="btn-redraw" class="btn btn-outline btn--sm" type="button" title="Cambiar cartas de la mesa">🔄 Cambiar mano</button>
+              </div>
+            </div>
+
+            <div class="vc-slot" id="slot-anion">
+              <span class="slot-label">Anión (−)</span>
+              <div class="slot-ion" id="chosen-an-ion">?</div>
+              <div class="slot-stepper">
+                <button type="button" class="step-btn" id="an-minus" aria-label="Restar subíndice anión">−</button>
+                <span class="step-val" id="an-sub">1</span>
+                <button type="button" class="step-btn" id="an-plus" aria-label="Sumar subíndice anión">+</button>
+              </div>
+              <div class="slot-calc" id="an-calc">0</div>
+            </div>
+          </div>
+
+          <div id="chamber-feedback" class="chamber-feedback hidden" aria-live="polite"></div>
+        </div>
+
+        <!-- BITÁCORA DE COMPUESTOS -->
+        <details class="vc-log-details" open>
+          <summary>📚 Bitácora de Compuestos Sintetizados (<span id="log-count">0</span>)</summary>
+          <div id="compound-log" class="vc-log-grid">
+            <p class="vc-log-empty">Todavía no has sintetizado ningún compuesto en esta partida.</p>
+          </div>
+        </details>
+
+      </section>
+
+      <!-- PANTALLA DE RESULTADOS -->
+      <section id="result-screen" class="vc-card vc-result hidden">
+        <div class="vc-hero-badge">DUELO COMPLETADO</div>
+        <h2 id="res-title" class="vc-res-title">⚡ ¡Reactor Equilibrado!</h2>
+
+        <div class="vc-stats-grid">
+          <div class="vc-stat"><span>Puntuación</span><strong id="res-score">0</strong></div>
+          <div class="vc-stat"><span>Compuestos</span><strong id="res-count">0</strong></div>
+          <div class="vc-stat"><span>Simplificados</span><strong id="res-simplified">0</strong></div>
+          <div class="vc-stat"><span>Mejor Racha</span><strong id="res-streak">0</strong></div>
+        </div>
+
+        <div id="res-save-status" class="res-save-status">Guardando resultado en StackClass…</div>
+
+        <div id="res-compounds-summary" class="res-compounds-summary"></div>
+
+        <div class="vc-res-actions">
+          <button id="btn-restart" class="btn btn-primary" type="button">🔁 Nuevo Duelo</button>
+          <a href="../../../index.html" class="btn btn-outline">🏠 Volver al Dashboard</a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL REGLAS -->
+  <div id="help-modal" class="vc-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="vc-modal-box">
+      <div class="vc-modal-header">
+        <h3>📖 Guía Rápida de Cargas y Simplificación</h3>
+        <button id="btn-close-help" class="btn btn-outline btn--sm" type="button">✕ Cerrar</button>
+      </div>
+      <div class="vc-modal-body">
+        <ul>
+          <li><strong>Electroneutralidad:</strong> La suma de cargas positivas y negativas debe ser <code>0</code>.<br>
+            Ejemplo: <code>Fe³⁺</code> y <code>O²⁻</code> → <code>2 × (+3) + 3 × (−2) = +6 − 6 = 0</code> → <strong>Fe₂O₃</strong>.</li>
+          <li><strong>Regla de simplificación:</strong> Si los subíndices tienen divisor común mayor que 1, ¡siempre se dividen!<br>
+            Ejemplo: <code>Ca²⁺</code> + <code>O²⁻</code> → NO es <code>Ca₂O₂</code>, es <strong>CaO</strong>.<br>
+            Ejemplo: <code>Pb⁴⁺</code> + <code>O²⁻</code> → <code>1 × (+4) + 2 × (−2) = 0</code> → <strong>PbO₂</strong> (nunca <code>Pb₂O₄</code>).</li>
+          <li><strong>Metales multivalentes:</strong> Hierro (<code>Fe²⁺/Fe³⁺</code>), Cobre (<code>Cu⁺/Cu²⁺</code>), Plomo (<code>Pb²⁺/Pb⁴⁺</code>), Estaño (<code>Sn²⁺/Sn⁴⁺</code>), Oro (<code>Au⁺/Au³⁺</code>). En Stock se indica la carga con números romanos.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener noreferrer" class="footer-license-link">
+        <img src="../../../img/cc-by-nc-sa.svg" alt="CC BY-NC-SA 4.0" class="cc-logo-svg" width="80" height="20">
+        <span>CC BY-NC-SA 4.0</span>
+      </a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a href="../../../privacidad.html" class="footer-link">Privacidad y Condiciones de uso</a>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

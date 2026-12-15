@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>ChemDetector — Inspector de Laboratorio · StackClass FyQ 3º ESO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../../../img/favicon.svg">
+  <link rel="stylesheet" href="../../../css/common/design-system.css">
+  <link rel="stylesheet" href="../../../css/common/reset.css">
+  <link rel="stylesheet" href="../../../css/common/layout.css">
+  <link rel="stylesheet" href="../../../css/common/components.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="game-navbar">
+    <div class="game-navbar-brand">
+      <a href="../../../index.html" class="brand-link">🧪 StackClass · FyQ 3º ESO</a>
+      <span class="badge-pill">🚨 ChemDetector</span>
+    </div>
+    <div class="game-navbar-actions">
+      <button id="btn-manual" class="btn btn-outline btn--sm" type="button">📖 Manual IUPAC</button>
+      <button id="btn-mute" class="btn btn-outline btn--sm" type="button" title="Activar/silenciar sonido">🔊</button>
+      <a href="../../../index.html" class="btn btn-ghost btn--sm">← Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="cd-main">
+    <div class="cd-shell">
+
+      <!-- PANTALLA DE INICIO -->
+      <section id="start-screen" class="cd-card cd-start">
+        <div class="cd-hero-badge">FÍSICA Y QUÍMICA · 3º ESO · CONTROL DE CALIDAD IUPAC</div>
+        <h1 class="cd-title">🚨 CHEMDETECTOR</h1>
+        <p class="cd-subtitle">
+          ¡Un becario despistado ha mezclado etiquetas en el almacén químico! Inspecciona cada frasco: <strong>apruébalo</strong> si la fórmula y el nombre IUPAC son correctos, o envíalo a <strong>cuarentena</strong> indicando el fallo exacto.
+        </p>
+
+        <div class="cd-defects-preview">
+          <div class="defect-chip"><span>🔄</span><strong>Orden invertido</strong><small>Ej. ClNa, O₂C</small></div>
+          <div class="defect-chip"><span>➗</span><strong>Sin simplificar</strong><small>Ej. Ca₂O₂, Pb₂O₄</small></div>
+          <div class="defect-chip"><span>⚖️</span><strong>Valencia imposible</strong><small>Ej. NaO, CaCl</small></div>
+          <div class="defect-chip"><span>🏷️</span><strong>Nombre erróneo</strong><small>Ej. Fe₂O₃ = hierro(II)</small></div>
+        </div>
+
+        <div class="cd-modes">
+          <label class="cd-mode-card is-selected">
+            <input type="radio" name="cd-mode" value="shift" checked>
+            <span class="mode-ico">📋</span>
+            <strong>Turno de Inspección (15 frascos)</strong>
+            <small>Completa el lote completo con 3 vidas de seguridad. ¡+100 pts extra si terminas sin fallos!</small>
+          </label>
+          <label class="cd-mode-card">
+            <input type="radio" name="cd-mode" value="endless">
+            <span class="mode-ico">🚨</span>
+            <strong>Guardia Infinita</strong>
+            <small>Inspecciona frascos sin parar hasta agotar tus 3 avisos de seguridad.</small>
+          </label>
+        </div>
+
+        <div id="auth-warning" class="cd-auth-warn" style="display:none;">
+          ⚠️ Modo demostración local: inicia sesión en StackClass para guardar XP y medallas.
+        </div>
+
+        <div class="cd-start-actions">
+          <button id="btn-start" class="btn btn-primary cd-btn-start" type="button">🕵️ EMPEZAR INSPECCIÓN</button>
+          <button id="btn-manual-start" class="btn btn-outline" type="button">📖 Leer Manual IUPAC</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA DE INSPECCIÓN -->
+      <section id="game-screen" class="cd-game hidden">
+
+        <!-- HUD -->
+        <div class="cd-hud">
+          <div class="cd-hud-box"><span>PUNTOS</span><strong id="hud-score">0</strong></div>
+          <div class="cd-hud-box"><span>FRASCO</span><strong id="hud-progress">1 / 15</strong></div>
+          <div class="cd-hud-box"><span>RACHA</span><strong id="hud-streak" class="val-emerald">0 🔥</strong></div>
+          <div class="cd-hud-box"><span>SEGURIDAD</span><strong id="hud-lives">🛡️🛡️🛡️</strong></div>
+        </div>
+
+        <!-- MESA DE INSPECCIÓN -->
+        <div class="cd-desk">
+
+          <!-- Frasco Reactivo -->
+          <div class="cd-bottle-stage" id="bottle-stage">
+            <div class="conveyor-rail" aria-hidden="true"></div>
+
+            <div class="reagent-bottle" id="reagent-bottle">
+              <div class="bottle-cap"></div>
+              <div class="bottle-neck"></div>
+              <div class="bottle-body">
+                <div class="bottle-liquid" id="bottle-liquid"></div>
+                <div class="bottle-label">
+                  <div class="label-top">
+                    <span id="flask-lot">LOTE #01</span>
+                    <span id="flask-family" class="label-family">ÓXIDO</span>
+                  </div>
+                  <div id="flask-formula" class="label-formula">Fe<sub>2</sub>O<sub>3</sub></div>
+                  <div id="flask-name" class="label-name">Óxido de hierro(III)</div>
+                  <div class="label-footer">LAB-3ESO · NORMA IUPAC 2005</div>
+                </div>
+                <div id="stamp-overlay" class="stamp-overlay hidden">APROBADO</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel de Decisión -->
+          <div class="cd-controls">
+            <div id="step-verdict" class="cd-decision-panel">
+              <h3>¿Es correcta esta etiqueta?</h3>
+              <p class="cd-hint">Comprueba orden de elementos, simplificación de subíndices, valencias y nombre IUPAC.</p>
+              <div class="verdict-buttons">
+                <button id="btn-approve" class="btn verdict-btn verdict-approve" type="button">
+                  <span>✅</span>
+                  <div>
+                    <strong>APROBAR FRASCO</strong>
+                    <small>Fórmula y nombre correctos</small>
+                  </div>
+                </button>
+                <button id="btn-quarantine" class="btn verdict-btn verdict-quarantine" type="button">
+                  <span>🚨</span>
+                  <div>
+                    <strong>MANDAR A CUARENTENA</strong>
+                    <small>Hay un error en la etiqueta</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Paso 2: Elegir diagnóstico si manda a cuarentena -->
+            <div id="step-diagnose" class="cd-decision-panel hidden">
+              <div class="diag-header">
+                <h3>🚨 ¿Cuál es el defecto exacto?</h3>
+                <button id="btn-back-verdict" class="btn btn-ghost btn--sm" type="button">← Volver</button>
+              </div>
+              <div class="diag-grid">
+                <button type="button" class="diag-btn" data-reason="order">
+                  <span>🔄</span>
+                  <strong>Orden invertido</strong>
+                  <small>El más electronegativo va a la derecha</small>
+                </button>
+                <button type="button" class="diag-btn" data-reason="simplify">
+                  <span>➗</span>
+                  <strong>Sin simplificar</strong>
+                  <small>Los subíndices tienen divisor común</small>
+                </button>
+                <button type="button" class="diag-btn" data-reason="valence">
+                  <span>⚖️</span>
+                  <strong>Valencia imposible</strong>
+                  <small>Las cargas no cuadran a cero</small>
+                </button>
+                <button type="button" class="diag-btn" data-reason="name">
+                  <span>🏷️</span>
+                  <strong>Nombre IUPAC erróneo</strong>
+                  <small>La fórmula existe, el nombre no coincide</small>
+                </button>
+              </div>
+            </div>
+
+            <!-- Feedback tras decisión -->
+            <div id="step-feedback" class="cd-feedback-panel hidden" aria-live="polite">
+              <div id="fb-title" class="fb-title">✅ ¡Inspección Correcta!</div>
+              <div id="fb-correction" class="fb-correction"></div>
+              <p id="fb-explain" class="fb-explain"></p>
+              <button id="btn-next-flask" class="btn btn-primary cd-btn-next" type="button">Siguiente frasco →</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- PANTALLA DE RESULTADOS -->
+      <section id="result-screen" class="cd-card cd-result hidden">
+        <div class="cd-hero-badge">INFORME DE INSPECCIÓN</div>
+        <h2 id="res-title" class="cd-res-title">🕵️ Turno Completado</h2>
+
+        <div class="cd-stats-grid">
+          <div class="cd-stat"><span>Puntuación</span><strong id="res-score">0</strong></div>
+          <div class="cd-stat"><span>Aciertos</span><strong id="res-correct">0</strong></div>
+          <div class="cd-stat"><span>Precisión</span><strong id="res-acc">0%</strong></div>
+          <div class="cd-stat"><span>Mejor Racha</span><strong id="res-streak">0</strong></div>
+        </div>
+
+        <div id="res-save-status" class="res-save-status">Guardando resultado en StackClass…</div>
+
+        <div id="res-mistakes" class="res-mistakes hidden">
+          <h3>📋 Incidencias a repasar</h3>
+          <div id="res-mistakes-list" class="res-mistakes-list"></div>
+        </div>
+
+        <div class="cd-res-actions">
+          <button id="btn-restart" class="btn btn-primary" type="button">🔁 Nuevo Turno</button>
+          <a href="../../../index.html" class="btn btn-outline">🏠 Volver al Dashboard</a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL MANUAL IUPAC -->
+  <div id="manual-modal" class="cd-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="cd-modal-box">
+      <div class="cd-modal-header">
+        <h3>📖 Manual del Inspector Químico (IUPAC · 3º ESO)</h3>
+        <button id="btn-close-manual" class="btn btn-outline btn--sm" type="button">✕ Cerrar</button>
+      </div>
+      <div class="cd-modal-body">
+        <div class="manual-rule">
+          <strong>1. 🔄 Regla del orden (Electronegatividad):</strong>
+          El elemento menos electronegativo (metal o hidrógeno en hidrácidos) va a la <b>izquierda</b>, y el más electronegativo (O, F, Cl, Br, I, S, N…) va a la <b>derecha</b>. Ej.: <code>NaCl</code> (no <code>ClNa</code>), <code>CO₂</code> (no <code>O₂C</code>).
+        </div>
+        <div class="manual-rule">
+          <strong>2. ➗ Regla de simplificación:</strong>
+          En compuestos binarios iónicos y óxidos sencillos de 3º ESO, siempre se simplifican los subíndices dividiendo por su MCD. Ej.: <code>Ca₂O₂ → CaO</code>, <code>Pb₂O₄ → PbO₂</code>, <code>Fe₂S₂ → FeS</code>.
+        </div>
+        <div class="manual-rule">
+          <strong>3. ⚖️ Regla de electroneutralidad (Valencias):</strong>
+          La suma de cargas debe ser 0. Recuerda: Alcalinos (Li, Na, K) = <code>+1</code> · Alcalinotérreos (Mg, Ca, Ba, Zn) = <code>+2</code> · Al = <code>+3</code> · O, S = <code>−2</code> · Halógenos (F, Cl, Br, I) = <code>−1</code>.
+        </div>
+        <div class="manual-rule">
+          <strong>4. 🏷️ Regla de nomenclatura IUPAC:</strong>
+          - <b>Prefijos:</b> indican el número exacto de átomos (<code>SO₃</code> = trióxido de azufre; <code>FeCl₃</code> = tricloruro de hierro).<br>
+          - <b>Stock (números romanos):</b> indica la valencia del catión SOLO si tiene más de una (<code>Fe₂O₃</code> = óxido de hierro(III); <code>Na₂O</code> = óxido de sodio, SIN número romano).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer" role="contentinfo">
+    <div class="app-footer-inner">
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener noreferrer" class="footer-license-link">
+        <img src="../../../img/cc-by-nc-sa.svg" alt="CC BY-NC-SA 4.0" class="cc-logo-svg" width="80" height="20">
+        <span>CC BY-NC-SA 4.0</span>
+      </a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <a href="../../../privacidad.html" class="footer-link">Privacidad y Condiciones de uso</a>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
